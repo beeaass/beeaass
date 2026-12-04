@@ -1,34 +1,134 @@
+import os
+import sys
+import time
+from html import escape
+
+import requests
+
+
+# CONFIG
+GITHUB_API = "https://api.github.com"
+GITHUB_USERNAME = "beeaass"
+TOKEN = os.getenv("GH_TOKEN")
+OUTPUT_FILE = "stats.svg"
+REQUEST_TIMEOUT = 30
+
+
+# LANGUAGE ICONS
+ICON_MAP = {
+    "Java": "openjdk",
+    "Go": "go",
+    "TypeScript": "typescript",
+    "Python": "python",
+    "Kotlin": "kotlin",
+    "JavaScript": "javascript",
+    "Rust": "rust",
+    "C++": "cplusplus",
+    "C#": "csharp",
+    "C": "c",
+    "HTML": "html5",
+    "CSS": "css3",
+    "PHP": "php",
+    "Ruby": "ruby",
+    "Swift": "swift",
+    "Dart": "dart",
+    "Scala": "scala",
+    "Lua": "lua",
+    "Shell": "gnubash",
+    "PowerShell": "powershell",
+    "Vue": "vuedotjs",
+    "React": "react",
+    "Svelte": "svelte",
+}
+
+
+def format_size(size):
+    """Format bytes into a readable code-size value."""
+    value = float(size)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if value < 1024 or unit == "TB":
+            return f"{value:.1f} {unit}"
+        value /= 1024
+
+
+def github_session():
+    if not TOKEN:
+        raise RuntimeError("GH_TOKEN is missing. Add it to repository Actions secrets.")
+
+    session = requests.Session()
+    session.headers.update({
+        "Authorization": f"Bearer {TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "beeaass-github-stats",
+    })
+    return session
+
+
+def get_repositories(session):
+    """Fetch all repositories accessible to the authenticated account."""
+    repositories = []
+    page = 1
+
+    while True:
+        response = session.get(
+            f"{GITHUB_API}/user/repos",
+            params={
+                "visibility": "all",
+                "affiliation": "owner,collaborator,organization_member",
+                "per_page": 100,
+                "page": page,
+                "sort": "updated",
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        batch = response.json()
+
+        if not batch:
+            break
+
+        repositories.extend(batch)
+
+        if len(batch) < 100:
+            break
+
+        page += 1
+
+    # Deduplicate repositories by their immutable GitHub ID.
+    unique = {repo["id"]: repo for repo in repositories}
+    return list(unique.values())
+
+
+def collect_languages(session, repositories):
+    """Aggregate byte counts for every language across accessible repositories."""
+    totals = {}
+
+    for index, repository in enumerate(repositories, start=1):
+        languages_url = repository.get("languages_url")
+        if not languages_url:
+            continue
+
+        response = session.get(languages_url, timeout=REQUEST_TIMEOUT)
+        response.raise_for_status()
+
+        for language, size in response.json().items():
+            totals[language] = totals.get(language, 0) + size
+
+        print(
+            f"[{index}/{len(repositories)}] "
+            f"{repository.get('full_name', repository.get('name', 'repository'))}"
+        )
+
+    return dict(sorted(totals.items(), key=lambda item: item[1], reverse=True))
+
+
 def generate_svg(languages, repository_count):
     width, height = 1100, 420
 
-    # LANGUAGE ICONS
-    icon_map = {
-        "Java": "openjdk",
-        "Go": "go",
-        "TypeScript": "typescript",
-        "Python": "python",
-        "Kotlin": "kotlin",
-        "JavaScript": "javascript",
-        "Rust": "rust",
-        "C++": "cplusplus",
-        "C#": "csharp",
-        "C": "c",
-        "HTML": "html5",
-        "CSS": "css3",
-        "PHP": "php",
-        "Ruby": "ruby",
-        "Swift": "swift",
-        "Dart": "dart",
-        "Scala": "scala",
-        "Lua": "lua",
-        "Shell": "gnubash",
-        "PowerShell": "powershell",
-        "Vue": "vuedotjs",
-        "React": "react",
-        "Svelte": "svelte",
-    }
+    if not languages:
+        raise RuntimeError("No language statistics found in the accessible repositories.")
 
-    # ICON COLLECTION
     sorted_languages = sorted(
         languages.items(),
         key=lambda item: item[1],
@@ -36,29 +136,23 @@ def generate_svg(languages, repository_count):
     )
 
     icons = []
-
     for name, _ in sorted_languages:
-        slug = icon_map.get(name)
-
+        slug = ICON_MAP.get(name)
         if not slug:
             continue
 
         index = len(icons)
-
         if index >= 6:
             break
 
         x = 68 + index * 64
-
         icons.append(
-            f'<image class="language" '
-            f'x="{x}" y="210" width="32" height="32" '
+            f'<image class="language" x="{x}" y="210" width="32" height="32" '
             f'xlink:href="https://cdn.simpleicons.org/{slug}"/>'
         )
 
     icons_svg = "\n".join(icons)
 
-    # SVG
     return f"""<svg
     xmlns="http://www.w3.org/2000/svg"
     xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -122,14 +216,8 @@ def generate_svg(languages, repository_count):
             .connection:nth-child(3n + 1) {{ animation-delay: -8s; }}
 
             @keyframes appear {{
-                from {{
-                    opacity: 0;
-                    transform: translateY(9px);
-                }}
-                to {{
-                    opacity: 1;
-                    transform: translateY(0);
-                }}
+                from {{ opacity: 0; transform: translateY(9px); }}
+                to {{ opacity: 1; transform: translateY(0); }}
             }}
 
             @keyframes graph-drift {{
@@ -145,14 +233,8 @@ def generate_svg(languages, repository_count):
             }}
 
             @keyframes pulse {{
-                0%, 100% {{
-                    opacity: .7;
-                    transform: scale(.9);
-                }}
-                50% {{
-                    opacity: 1;
-                    transform: scale(1.15);
-                }}
+                0%, 100% {{ opacity: .7; transform: scale(.9); }}
+                50% {{ opacity: 1; transform: scale(1.15); }}
             }}
 
             @keyframes breathe {{
@@ -195,8 +277,6 @@ def generate_svg(languages, repository_count):
 
         <!-- GRAPH -->
         <g class="graph-motion">
-
-            <!-- CONNECTIONS -->
             <g stroke="#8B7AB8" stroke-width="1" stroke-opacity=".28">
                 <path class="connection" d="M624 139 L683 91 L753 112 L821 65 L899 103"/>
                 <path class="connection" d="M624 139 L677 201 L742 176 L753 112"/>
@@ -232,7 +312,6 @@ def generate_svg(languages, repository_count):
                 <path class="connection" d="M874 208 L1007 222"/>
             </g>
 
-            <!-- NODES -->
             <g class="graph-nodes" fill="#A99AD2">
                 <circle class="node" cx="624" cy="139" r="3"/>
                 <circle class="node" cx="683" cy="91" r="4"/>
@@ -258,7 +337,6 @@ def generate_svg(languages, repository_count):
                 <circle class="node" cx="714" cy="43" r="2.5"/>
             </g>
 
-            <!-- HIGHLIGHTS -->
             <g class="highlight" filter="url(#soft-glow)" fill="#A78BFA">
                 <circle cx="742" cy="176" r="15"/>
                 <circle cx="899" cy="103" r="13"/>
@@ -271,7 +349,6 @@ def generate_svg(languages, repository_count):
                 <circle class="node" cx="1007" cy="222" r="4"/>
             </g>
 
-            <!-- PERIPHERAL NODES -->
             <g class="graph-nodes" fill="#8D80B1" opacity=".55">
                 <circle class="node" cx="648" cy="54" r="1.5"/>
                 <circle class="node" cx="705" cy="143" r="1.5"/>
@@ -287,16 +364,12 @@ def generate_svg(languages, repository_count):
         </g>
 
         <!-- NAME -->
-        <text
-            class="name"
-            x="64"
-            y="150"
-            fill="#C4C1CC"
-            font-family="Montserrat, sans-serif"
-            font-size="52"
-            font-weight="600"
-            letter-spacing="-1.8"
-        >Alexander Gritsuk</text>
+        <text class="name" x="64" y="150"
+              fill="#C4C1CC"
+              font-family="Montserrat, sans-serif"
+              font-size="52"
+              font-weight="600"
+              letter-spacing="-1.8">Alexander Gritsuk</text>
 
         <!-- LANGUAGE ICONS -->
         <g>
@@ -304,3 +377,45 @@ def generate_svg(languages, repository_count):
         </g>
     </g>
 </svg>"""
+
+
+def main():
+    session = github_session()
+
+    print(f"Fetching repositories for {GITHUB_USERNAME}...")
+    repositories = get_repositories(session)
+
+    if not repositories:
+        raise RuntimeError("GitHub API returned no accessible repositories.")
+
+    print(f"Found {len(repositories)} repositories.")
+    languages = collect_languages(session, repositories)
+
+    if not languages:
+        raise RuntimeError("No language data returned by GitHub API.")
+
+    print("Language statistics:")
+    for language, size in sorted(
+        languages.items(),
+        key=lambda item: item[1],
+        reverse=True,
+    ):
+        print(f"  {language}: {format_size(size)}")
+
+    svg = generate_svg(languages, len(repositories))
+
+    with open(OUTPUT_FILE, "w", encoding="utf-8", newline="\n") as file:
+        file.write(svg)
+
+    print(f"Generated {OUTPUT_FILE} ({len(svg)} characters).")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except requests.RequestException as error:
+        print(f"GitHub API request failed: {error}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        print(f"Generation failed: {error}", file=sys.stderr)
+        sys.exit(1)
