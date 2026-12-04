@@ -1,151 +1,8 @@
 
-import os
-import math
-import requests
-from html import escape
-
-GITHUB_USERNAME = "beeaass"
-GITHUB_API = "https://api.github.com"
-
-TOKEN = os.environ["GH_TOKEN"]
-
-HEADERS = {
-    "Authorization": f"Bearer {TOKEN}",
-    "Accept": "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-}
-
-COLORS = {
-    "Java": "#B07219",
-    "Go": "#00ADD8",
-    "JavaScript": "#F1E05A",
-    "TypeScript": "#3178C6",
-    "Python": "#3572A5",
-    "Kotlin": "#A97BFF",
-    "Rust": "#DEA584",
-    "C": "#555555",
-    "C++": "#F34B7D",
-    "C#": "#178600",
-    "HTML": "#E34C26",
-    "CSS": "#563D7C",
-    "SCSS": "#C6538C",
-    "PHP": "#4F5D95",
-    "Ruby": "#701516",
-    "Swift": "#F05138",
-    "Dart": "#00B4AB",
-    "Vue": "#41B883",
-    "Shell": "#89E051",
-    "Lua": "#000080",
-    "Dockerfile": "#384D54",
-    "PowerShell": "#012456",
-    "Markdown": "#083FA1",
-}
-
-DEFAULT_COLOR = "#83EBD0"
-
-
-def github_get(url, params=None):
-    response = requests.get(
-        url,
-        headers=HEADERS,
-        params=params,
-        timeout=30,
-    )
-    response.raise_for_status()
-    return response
-
-
-def get_repositories():
-    """Получение всех доступных репозиториев."""
-    repositories = []
-    url = f"{GITHUB_API}/user/repos"
-
-    params = {
-        "visibility": "all",
-        "affiliation": "owner,collaborator,organization_member",
-        "per_page": 100,
-        "sort": "updated",
-    }
-
-    while url:
-        response = github_get(url, params=params)
-        repositories.extend(response.json())
-
-        url = response.links.get("next", {}).get("url")
-        params = None
-
-    # Убираем возможные дубликаты
-    unique = {
-        repo["full_name"]: repo
-        for repo in repositories
-    }
-
-    return list(unique.values())
-
-
-def collect_languages(repositories):
-    """Суммирование языков всех доступных репозиториев."""
-    totals = {}
-
-    for index, repo in enumerate(repositories, start=1):
-        print(f"[{index}/{len(repositories)}] {repo['full_name']}")
-
-        languages = github_get(repo["languages_url"]).json()
-
-        for language, size in languages.items():
-            totals[language] = totals.get(language, 0) + size
-
-    return totals
-
-
-def format_size(size):
-    if size >= 1024 * 1024:
-        return f"{size / (1024 * 1024):.1f} MB"
-
-    if size >= 1024:
-        return f"{size / 1024:.1f} KB"
-
-    return f"{size} B"
-
-
-def render_language(name, size, total, x, y):
-    percentage = size / total * 100
-    color = COLORS.get(name, DEFAULT_COLOR)
-
-    bar_width = 390
-    filled_width = bar_width * percentage / 100
-
-    return f"""
-    <g>
-        <text x="{x}" y="{y}"
-              fill="#E8F0EC"
-              font-family="Arial, sans-serif"
-              font-size="15"
-              font-weight="600">{escape(name)}</text>
-
-        <text x="{x + 490}" y="{y}"
-              fill="#83EBD0"
-              font-family="monospace"
-              font-size="13"
-              text-anchor="end">{percentage:.1f}%</text>
-
-        <rect x="{x}" y="{y + 10}"
-              width="{bar_width}" height="8"
-              rx="4" fill="#26332F"/>
-
-        <rect x="{x}" y="{y + 10}"
-              width="{filled_width:.2f}" height="8"
-              rx="4" fill="{color}"/>
-
-        <text x="{x}" y="{y + 38}"
-              fill="#71847B"
-              font-family="monospace"
-              font-size="11">{format_size(size)}</text>
-    </g>
-    """
-
-
 def generate_svg(languages, repository_count):
+    import math
+    from html import escape
+
     if not languages:
         raise RuntimeError("No language statistics found.")
 
@@ -160,125 +17,326 @@ def generate_svg(languages, repository_count):
     columns = 2
     rows = math.ceil(len(sorted_languages) / columns)
 
-    row_height = 68
-    height = 190 + rows * row_height + 65
+    width = 1200
+    header_height = 245
+    row_height = 91
+    footer_height = 85
+    height = header_height + rows * row_height + footer_height
 
-    rendered = []
+    palette = [
+        "#A78BFA",
+        "#818CF8",
+        "#60A5FA",
+        "#C084FC",
+        "#8B9CF6",
+        "#A78BFA",
+    ]
+
+    cards = []
 
     for index, (name, size) in enumerate(sorted_languages):
         column = index // rows
         row = index % rows
 
-        x = 75 if column == 0 else 635
-        y = 190 + row * row_height
+        x = 64 if column == 0 else 620
+        y = header_height + row * row_height
 
-        rendered.append(
-            render_language(name, size, total, x, y)
-        )
+        percentage = size / total * 100
+        color = COLORS.get(name, palette[index % len(palette)])
 
-    languages_svg = "\n".join(rendered)
+        card_width = 516
+        bar_width = 480
+        filled_width = bar_width * percentage / 100
+
+        delay = index * 0.075
+
+        cards.append(f"""
+        <g class="language-card"
+           style="animation-delay:{delay:.3f}s">
+
+            <rect x="{x}" y="{y}"
+                  width="{card_width}" height="76"
+                  rx="9"
+                  fill="#11131D"
+                  stroke="#25263A"
+                  stroke-width="1"/>
+
+            <rect x="{x}" y="{y}"
+                  width="3" height="76"
+                  rx="1.5"
+                  fill="{color}"
+                  opacity=".9"/>
+
+            <text x="{x + 22}" y="{y + 26}"
+                  fill="#F0EFF8"
+                  font-family="Arial, sans-serif"
+                  font-size="15"
+                  font-weight="600">{escape(name)}</text>
+
+            <text x="{x + 494}" y="{y + 26}"
+                  fill="{color}"
+                  font-family="monospace"
+                  font-size="14"
+                  text-anchor="end"
+                  font-weight="600">{percentage:.2f}%</text>
+
+            <rect x="{x + 22}" y="{y + 39}"
+                  width="{bar_width}" height="5"
+                  rx="2.5"
+                  fill="#292A3C"/>
+
+            <rect class="progress"
+                  x="{x + 22}" y="{y + 39}"
+                  width="{filled_width:.3f}" height="5"
+                  rx="2.5"
+                  fill="{color}"
+                  style="transform-origin:{x + 22}px {y + 41.5}px;
+                         animation-delay:{0.3 + delay:.3f}s"/>
+
+            <text x="{x + 22}" y="{y + 63}"
+                  fill="#77798E"
+                  font-family="monospace"
+                  font-size="10">{format_size(size)}</text>
+
+            <circle cx="{x + 494}" cy="{y + 59}"
+                    r="2.5" fill="{color}" opacity=".8"/>
+        </g>
+        """)
+
+    cards_svg = "\n".join(cards)
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg"
-    width="1200" height="{height}"
-    viewBox="0 0 1200 {height}"
-    fill="none">
+        xmlns:xlink="http://www.w3.org/1999/xlink"
+        width="{width}"
+        height="{height}"
+        viewBox="0 0 {width} {height}"
+        fill="none">
 
     <defs>
-        <pattern id="grid" width="32" height="32"
+        <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#090A10"/>
+            <stop offset=".55" stop-color="#10111B"/>
+            <stop offset="1" stop-color="#0A0B12"/>
+        </linearGradient>
+
+        <linearGradient id="titleGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop stop-color="#FFFFFF"/>
+            <stop offset=".65" stop-color="#C8B9FF"/>
+            <stop offset="1" stop-color="#818CF8"/>
+        </linearGradient>
+
+        <radialGradient id="purpleGlow">
+            <stop stop-color="#8B5CF6" stop-opacity=".2"/>
+            <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+        </radialGradient>
+
+        <radialGradient id="blueGlow">
+            <stop stop-color="#3B82F6" stop-opacity=".12"/>
+            <stop offset="1" stop-color="#3B82F6" stop-opacity="0"/>
+        </radialGradient>
+
+        <pattern id="grid" width="36" height="36"
                  patternUnits="userSpaceOnUse">
-            <path d="M32 0H0V32"
-                  stroke="#83EBD0" stroke-opacity=".035"/>
+            <path d="M36 0H0V36"
+                  stroke="#FFFFFF" stroke-opacity=".025"/>
         </pattern>
 
-        <radialGradient id="glow">
-            <stop stop-color="#36D9B5" stop-opacity=".12"/>
-            <stop offset="1" stop-color="#36D9B5" stop-opacity="0"/>
-        </radialGradient>
+        <style>
+            .language-card {{
+                opacity: 0;
+                animation: appear .7s ease forwards;
+            }}
+
+            .progress {{
+                transform: scaleX(0);
+                animation: fillBar 1.4s cubic-bezier(.16,1,.3,1) forwards;
+            }}
+
+            .orb {{
+                transform-box: fill-box;
+                transform-origin: center;
+                animation: breathe 5s ease-in-out infinite;
+            }}
+
+            .orbit {{
+                transform-box: fill-box;
+                transform-origin: center;
+                animation: rotate 24s linear infinite;
+            }}
+
+            .light {{
+                animation: pulse 3s ease-in-out infinite;
+            }}
+
+            @keyframes appear {{
+                from {{ opacity: 0; transform: translateY(12px); }}
+                to {{ opacity: 1; transform: translateY(0); }}
+            }}
+
+            @keyframes fillBar {{
+                to {{ transform: scaleX(1); }}
+            }}
+
+            @keyframes breathe {{
+                0%, 100% {{ opacity: .35; }}
+                50% {{ opacity: .85; }}
+            }}
+
+            @keyframes rotate {{
+                to {{ transform: rotate(360deg); }}
+            }}
+
+            @keyframes pulse {{
+                0%, 100% {{ opacity: .35; }}
+                50% {{ opacity: 1; }}
+            }}
+        </style>
     </defs>
 
-    <!-- Background -->
-    <rect width="1200" height="{height}" rx="16" fill="#0C1212"/>
-    <rect width="1200" height="{height}" rx="16" fill="url(#grid)"/>
-    <ellipse cx="1100" cy="0" rx="400" ry="300" fill="url(#glow)"/>
+    <!-- BACKGROUND -->
+    <rect width="{width}" height="{height}" rx="16"
+          fill="url(#background)"/>
 
-    <!-- Header -->
-    <path d="M65 38V112" stroke="#83EBD0" stroke-width="3"/>
+    <rect width="{width}" height="{height}" rx="16"
+          fill="url(#grid)"/>
 
-    <text x="90" y="76"
-          fill="#E8F0EC"
-          font-family="Arial, sans-serif"
-          font-size="34"
-          font-weight="700">Alexander Gritsuk</text>
+    <ellipse class="orb" cx="1060" cy="60"
+             rx="290" ry="210" fill="url(#purpleGlow)"/>
 
-    <text x="90" y="101"
-          fill="#71847B"
-          font-family="monospace"
-          font-size="12"
-          letter-spacing="2">GITHUB LANGUAGE STATISTICS</text>
+    <ellipse class="orb" cx="120" cy="420"
+             rx="280" ry="250" fill="url(#blueGlow)"/>
 
-    <text x="1135" y="65"
-          fill="#83EBD0"
-          font-family="monospace"
-          font-size="13"
-          text-anchor="end">BEEAASS</text>
+    <!-- DECORATION -->
+    <path d="M0 0H330L0 330V0Z"
+          fill="#8B5CF6" fill-opacity=".025"/>
 
-    <text x="1135" y="89"
-          fill="#71847B"
-          font-family="monospace"
-          font-size="12"
-          text-anchor="end">{repository_count} REPOSITORIES</text>
+    <path d="M1200 0H1120L1200 80"
+          stroke="#A78BFA" stroke-opacity=".4"/>
 
-    <path d="M65 140H1135" stroke="#29413B"/>
+    <g class="orbit" opacity=".35">
+        <circle cx="1060" cy="95" r="65"
+                stroke="#A78BFA" stroke-dasharray="2 8"/>
+        <circle cx="1060" cy="95" r="88"
+                stroke="#818CF8" stroke-opacity=".35"/>
+    </g>
 
-    <!-- Languages -->
-    {languages_svg}
+    <circle class="light" cx="1060" cy="7"
+            r="3" fill="#A78BFA"/>
 
-    <!-- Footer -->
-    <path d="M65 {height - 55}H1135" stroke="#29413B"/>
-
-    <text x="75" y="{height - 27}"
-          fill="#71847B"
-          font-family="monospace"
-          font-size="11">PUBLIC + PRIVATE REPOSITORIES</text>
-
-    <text x="1125" y="{height - 27}"
-          fill="#83EBD0"
+    <!-- HEADER -->
+    <text x="65" y="57"
+          fill="#8B7ABF"
           font-family="monospace"
           font-size="11"
-          text-anchor="end">TOTAL: {format_size(total)}</text>
+          letter-spacing="4">PERSONAL DEVELOPER ARCHIVE</text>
 
-    <rect x=".5" y=".5" width="1199" height="{height - 1}"
-          rx="15.5" stroke="#29413B"/>
+    <text x="65" y="119"
+          fill="url(#titleGradient)"
+          font-family="Arial, Helvetica, sans-serif"
+          font-size="48"
+          font-weight="700"
+          letter-spacing="-1.5">Alexander Gritsuk</text>
+
+    <text x="68" y="151"
+          fill="#77798E"
+          font-family="monospace"
+          font-size="12"
+          letter-spacing="2">LANGUAGE DISTRIBUTION / GITHUB</text>
+
+    <!-- METRICS -->
+    <g>
+        <rect x="65" y="177" width="220" height="48"
+              rx="7" fill="#171724"
+              stroke="#303047"/>
+
+        <text x="82" y="195"
+              fill="#77798E"
+              font-family="monospace"
+              font-size="9">REPOSITORIES</text>
+
+        <text x="82" y="215"
+              fill="#EDEAF9"
+              font-family="monospace"
+              font-size="15"
+              font-weight="600">{repository_count}</text>
+
+        <rect x="297" y="177" width="220" height="48"
+              rx="7" fill="#171724"
+              stroke="#303047"/>
+
+        <text x="314" y="195"
+              fill="#77798E"
+              font-family="monospace"
+              font-size="9">LANGUAGES</text>
+
+        <text x="314" y="215"
+              fill="#EDEAF9"
+              font-family="monospace"
+              font-size="15"
+              font-weight="600">{len(languages)}</text>
+
+        <rect x="529" y="177" width="220" height="48"
+              rx="7" fill="#171724"
+              stroke="#303047"/>
+
+        <text x="546" y="195"
+              fill="#77798E"
+              font-family="monospace"
+              font-size="9">TOTAL CODE SIZE</text>
+
+        <text x="546" y="215"
+              fill="#EDEAF9"
+              font-family="monospace"
+              font-size="15"
+              font-weight="600">{format_size(total)}</text>
+    </g>
+
+    <text x="1135" y="195"
+          fill="#A78BFA"
+          font-family="monospace"
+          font-size="11"
+          text-anchor="end">01 / LANGUAGE INDEX</text>
+
+    <text x="1135" y="215"
+          fill="#77798E"
+          font-family="monospace"
+          font-size="10"
+          text-anchor="end">ALL AVAILABLE LANGUAGES</text>
+
+    <path d="M65 238H1135" stroke="#343148"/>
+
+    <!-- LANGUAGE GRID -->
+    <text x="65" y="268"
+          fill="#D8D3EA"
+          font-family="monospace"
+          font-size="10"
+          letter-spacing="2">TECHNOLOGY COMPOSITION</text>
+
+    {cards_svg}
+
+    <!-- FOOTER -->
+    <path d="M65 {height - 55}H1135"
+          stroke="#343148"/>
+
+    <circle cx="72" cy="{height - 29}"
+            r="3" fill="#A78BFA"/>
+
+    <text x="84" y="{height - 25}"
+          fill="#77798E"
+          font-family="monospace"
+          font-size="10"
+          letter-spacing="1">PUBLIC + PRIVATE REPOSITORIES</text>
+
+    <text x="1135" y="{height - 25}"
+          fill="#77798E"
+          font-family="monospace"
+          font-size="10"
+          text-anchor="end">BEEAASS / 2026</text>
+
+    <!-- BORDER -->
+    <rect x=".5" y=".5"
+          width="1199" height="{height - 1}"
+          rx="15.5"
+          stroke="#343148"/>
 
 </svg>"""
-
-
-def main():
-    print("Fetching repositories...")
-
-    repositories = get_repositories()
-
-    print(f"Found {len(repositories)} repositories.")
-
-    languages = collect_languages(repositories)
-
-    print("\nLanguage totals:")
-
-    for name, size in sorted(
-        languages.items(),
-        key=lambda item: item[1],
-        reverse=True,
-    ):
-        percentage = size / sum(languages.values()) * 100
-        print(f"{name}: {percentage:.2f}%")
-
-    svg = generate_svg(languages, len(repositories))
-
-    with open("stats.svg", "w", encoding="utf-8") as file:
-        file.write(svg)
-
-    print("\nstats.svg successfully generated.")
-
-
-if __name__ == "__main__":
-    main()
