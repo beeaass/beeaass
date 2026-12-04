@@ -7,6 +7,7 @@
             .language:nth-child(3) { animation-delay: .55s; }
             .language:nth-child(4) { animation-delay: .65s; }
             .language:nth-child(5) { animation-delay: .75s; }
+
             .graph-motion { transform-box: view-box; transform-origin: center; animation: graph-drift 24s ease-in-out infinite alternate; }
             .graph-nodes { transform-box: view-box; transform-origin: center; animation: graph-float 11s ease-in-out infinite alternate; }
             .node { transform-box: fill-box; transform-origin: center; animation: pulse 5s ease-in-out infinite; }
@@ -17,7 +18,7 @@
             .connection:nth-child(3n) { animation-delay: -4s; }
             .connection:nth-child(3n + 1) { animation-delay: -8s; }
 
-            @keyframes appear { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
             @keyframes graph-drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-5px, 4px) scale(1.012); } 100% { transform: translate(4px, -5px) scale(1); } }
             @keyframes graph-float { 0% { transform: translate(0, 0); } 50% { transform: translate(2px, -4px); } 100% { transform: translate(-3px, 2px); } }
             @keyframes pulse { 0%, 100% { opacity: .7; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
@@ -41,7 +42,7 @@
     <g clip-path="url(#canvas)">
         <rect width="1100" height="420" fill="#0D0D12"/>
 
-        <!-- GRAPH (保持不变) -->
+        <!-- GRAPH -->
         <g class="graph-motion">
             <g stroke="#8B7AB8" stroke-width="1" stroke-opacity=".28">
                 <path class="connection" d="M624 139 L683 91 L753 112 L821 65 L899 103"/>
@@ -90,7 +91,7 @@
             </g>
         </g>
 
-        <!-- NAME：改用系统字体栈，不再依赖外链 -->
+        <!-- NAME -->
         <text class="name" x="64" y="150"
               fill="#C4C1CC"
               font-family="Montserrat, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif"
@@ -98,39 +99,51 @@
               font-weight="600"
               letter-spacing="-1.8">Alexander Gritsuk</text>
 
-        <!-- LANGUAGE ICONS：内嵌 path，viewBox 0 0 24 24，缩放 32/24 = 1.3333 -->
-        <!-- JavaScript -->
-        <g class="language" transform="translate(68 210) scale(1.3333)">
-            <path fill="#F7DF1E" d="M0 0h24v24H0z"/>
-            <path fill="#000" d="M12.5 18.2c.4.7 1 1.2 2 1.2 1 0 1.6-.5 1.6-1.2 0-.8-.6-1.1-1.7-1.6l-.6-.3c-1.7-.7-2.8-1.6-2.8-3.5 0-1.8 1.4-3.1 3.5-3.1 1.5 0 2.6.5 3.4 1.9l-1.9 1.2c-.4-.7-.9-.9-1.5-.9-.6 0-1 .4-1 1s.4.9 1.4 1.4l.6.3c2 .9 3.1 1.8 3.1 3.7 0 2.1-1.7 3.3-3.9 3.3-2.2 0-3.6-1-4.3-2.4l2-1.2zM6.3 18.4c.3.6.6 1.1 1.4 1.1.7 0 1.2-.3 1.2-1.4V8.8h2.4v9.3c0 2.4-1.4 3.5-3.5 3.5-1.9 0-3-1-3.6-2.2l2-1z"/>
-        </g>
+        <!-- LANGUAGE ICONS -->
+        <g>
+            <!-- JavaScript -->
+            <g class="language">
+                <g transform="translate(68 210) scale(1.3333)">
+                    <path fill="#F7DF1E" d="M0 0h24v24H0z"/>
+                    <path fill="#000" d="M12.5 18.2c.4.7 1 1.2 2 1.2 1 0 1.6-.5 1.6-1.2 0-.8-.6-1.1-1.7-1.6l-.6-.3c-1.7-.7-2.8-1.6-2.8-3.5 0-1.8 1.4-3.1 3.5-3.1 1.5 0 2.6.5 3.4 1.9l-1.9 1.2c-.4-.7-.9-.9-1.5-.9-.6 0-1 .4-1 1s.4.9 1.4 1.4l.6.3c2 .9 3.1 1.8 3.1 3.7 0 2.1-1.7 3.3-3.9 3.3-2.2 0-3.6-1-4.3-2.4l2-1.2zM6.3 18.4c.3.6.6 1.1 1.4 1.1.7 0 1.2-.3 1.2-1.4V8.8h2.4v9.3c0 2.4-1.4 3.5-3.5 3.5-1.9 0-3-1-3.6-2.2l2-1z"/>
+                </g>
+            </g>
 
-        <!-- TypeScript -->
-        <g class="language" transform="translate(132 210) scale(1.3333)">
-            <path fill="#3178C6" d="M0 0h24v24H0z"/>
-            <path fill="#FFF" d="M13.5 16.5c.4.9 1.2 1.6 2.5 1.6 1.3 0 2.1-.7 2.1-1.6 0-1.1-.8-1.5-2.2-2.1l-.7-.3c-2.1-.9-3.5-2-3.5-4.4 0-2.2 1.7-3.9 4.3-3.9 1.9 0 3.2.7 4.1 2.4l-2.3 1.5c-.5-.9-1-1.2-1.8-1.2-.8 0-1.3.5-1.3 1.2 0 .8.5 1.2 1.7 1.7l.7.3c2.5 1.1 3.9 2.2 3.9 4.6 0 2.6-2.1 4.1-4.9 4.1-2.7 0-4.5-1.3-5.4-3l2.4-1.5zM4.7 8.9H1v-2.3h9.9v2.3H7.2v11.2H4.7V8.9z"/>
-        </g>
+            <!-- TypeScript -->
+            <g class="language">
+                <g transform="translate(132 210) scale(1.3333)">
+                    <path fill="#3178C6" d="M0 0h24v24H0z"/>
+                    <path fill="#FFF" d="M13.5 16.5c.4.9 1.2 1.6 2.5 1.6 1.3 0 2.1-.7 2.1-1.6 0-1.1-.8-1.5-2.2-2.1l-.7-.3c-2.1-.9-3.5-2-3.5-4.4 0-2.2 1.7-3.9 4.3-3.9 1.9 0 3.2.7 4.1 2.4l-2.3 1.5c-.5-.9-1-1.2-1.8-1.2-.8 0-1.3.5-1.3 1.2 0 .8.5 1.2 1.7 1.7l.7.3c2.5 1.1 3.9 2.2 3.9 4.6 0 2.6-2.1 4.1-4.9 4.1-2.7 0-4.5-1.3-5.4-3l2.4-1.5zM4.7 8.9H1v-2.3h9.9v2.3H7.2v11.2H4.7V8.9z"/>
+                </g>
+            </g>
 
-        <!-- CSS3 -->
-        <g class="language" transform="translate(196 210) scale(1.3333)">
-            <path fill="#1572B6" d="M1.5 0h21l-1.91 21.563L11.977 24l-8.565-2.438L1.5 0z"/>
-            <path fill="#33A9DC" d="M12 2.2v19.5l6.8-1.9 1.6-17.6H12z"/>
-            <path fill="#FFF" d="M12 11.4H8.8l-.3-3.4H12V4.8H5l.8 9h6.2v-2.4zM12 16.1l-3.3-.9-.2-2.4H6.1l.4 4.6 5.5 1.5v-2.8z"/>
-            <path fill="#EBEBEB" d="M12 11.4v2.4h3l-.3 3.2-2.7.7v2.8l5.5-1.5.5-5.6H12zM12 4.8v3.2h6.6l.3-3.2H12z"/>
-        </g>
+            <!-- CSS3 -->
+            <g class="language">
+                <g transform="translate(196 210) scale(1.3333)">
+                    <path fill="#1572B6" d="M1.5 0h21l-1.91 21.563L11.977 24l-8.565-2.438L1.5 0z"/>
+                    <path fill="#33A9DC" d="M12 2.2v19.5l6.8-1.9 1.6-17.6H12z"/>
+                    <path fill="#FFF" d="M12 11.4H8.8l-.3-3.4H12V4.8H5l.8 9h6.2v-2.4zM12 16.1l-3.3-.9-.2-2.4H6.1l.4 4.6 5.5 1.5v-2.8z"/>
+                    <path fill="#EBEBEB" d="M12 11.4v2.4h3l-.3 3.2-2.7.7v2.8l5.5-1.5.5-5.6H12zM12 4.8v3.2h6.6l.3-3.2H12z"/>
+                </g>
+            </g>
 
-        <!-- Python -->
-        <g class="language" transform="translate(260 210) scale(1.3333)">
-            <path fill="#3776AB" d="M11.9 0C8.5 0 8.6 1.5 8.6 1.5v3.7h5.7v1.1H3.5S0 6.3 0 10c0 3.7 2.1 3.6 2.1 3.6h2.5v-3.2s-.1-3.4 3.4-3.4h5.2s3.3.1 3.3-3.2V3.2S17.1 0 11.9 0zM8.7 2.3c.6 0 1 .5 1 1s-.5 1-1 1-1-.5-1-1 .4-1 1-1z"/>
-            <path fill="#FFD43B" d="M12.1 24c3.4 0 3.3-1.5 3.3-1.5v-3.7h-5.7v-1.1h10.8S24 17.7 24 14c0-3.7-2.1-3.6-2.1-3.6h-2.5v3.2s.1 3.4-3.4 3.4H10.8s-3.3-.1-3.3 3.2v2.6S7 24 12.1 24zm3.2-2.3c-.6 0-1-.5-1-1s.5-1 1-1 1 .5 1 1-.4 1-1 1z"/>
-        </g>
+            <!-- Python -->
+            <g class="language">
+                <g transform="translate(260 210) scale(1.3333)">
+                    <path fill="#3776AB" d="M11.9 0C8.5 0 8.6 1.5 8.6 1.5v3.7h5.7v1.1H3.5S0 6.3 0 10c0 3.7 2.1 3.6 2.1 3.6h2.5v-3.2s-.1-3.4 3.4-3.4h5.2s3.3.1 3.3-3.2V3.2S17.1 0 11.9 0zM8.7 2.3c.6 0 1 .5 1 1s-.5 1-1 1-1-.5-1-1 .4-1 1-1z"/>
+                    <path fill="#FFD43B" d="M12.1 24c3.4 0 3.3-1.5 3.3-1.5v-3.7h-5.7v-1.1h10.8S24 17.7 24 14c0-3.7-2.1-3.6-2.1-3.6h-2.5v3.2s.1 3.4-3.4 3.4H10.8s-3.3-.1-3.3 3.2v2.6S7 24 12.1 24zm3.2-2.3c-.6 0-1-.5-1-1s.5-1 1-1 1 .5 1 1-.4 1-1 1z"/>
+                </g>
+            </g>
 
-        <!-- HTML5 -->
-        <g class="language" transform="translate(324 210) scale(1.3333)">
-            <path fill="#E44D26" d="M1.5 0h21l-1.91 21.563L11.977 24l-8.565-2.438L1.5 0z"/>
-            <path fill="#F16529" d="M12 2.2v19.5l6.8-1.9 1.6-17.6H12z"/>
-            <path fill="#EBEBEB" d="M12 9.7H7.7l-.3-3.2h8.9l.3-3.3H4.9l.8 9.7h6.3V9.7zM12 16.5l-3.2-.9-.2-2.3H5.8l.4 4.7 5.8 1.6v-3.1z"/>
-            <path fill="#FFF" d="M12 12.9v3.6l3.1-.9.3-2.7H12zM12 6.5v3.2h5.9l.5-5.5H12v2.3z"/>
+            <!-- HTML5 -->
+            <g class="language">
+                <g transform="translate(324 210) scale(1.3333)">
+                    <path fill="#E44D26" d="M1.5 0h21l-1.91 21.563L11.977 24l-8.565-2.438L1.5 0z"/>
+                    <path fill="#F16529" d="M12 2.2v19.5l6.8-1.9 1.6-17.6H12z"/>
+                    <path fill="#EBEBEB" d="M12 9.7H7.7l-.3-3.2h8.9l.3-3.3H4.9l.8 9.7h6.3V9.7zM12 16.5l-3.2-.9-.2-2.3H5.8l.4 4.7 5.8 1.6v-3.1z"/>
+                    <path fill="#FFF" d="M12 12.9v3.6l3.1-.9.3-2.7H12zM12 6.5v3.2h5.9l.5-5.5H12v2.3z"/>
+                </g>
+            </g>
         </g>
     </g>
 </svg>
