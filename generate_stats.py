@@ -1,14 +1,9 @@
-
 def generate_svg(languages, repository_count):
-    import re
-    import urllib.request
-    from html import escape
-
     width, height = 1100, 420
 
     # LANGUAGE ICONS
     icon_map = {
-        "Java": "java",
+        "Java": "openjdk",
         "Go": "go",
         "TypeScript": "typescript",
         "Python": "python",
@@ -33,39 +28,6 @@ def generate_svg(languages, repository_count):
         "Svelte": "svelte",
     }
 
-    def get_icon(slug):
-        url = f"https://cdn.simpleicons.org/{slug}"
-
-        try:
-            request = urllib.request.Request(
-                url,
-                headers={"User-Agent": "Mozilla/5.0"},
-            )
-
-            with urllib.request.urlopen(request, timeout=10) as response:
-                svg = response.read().decode("utf-8")
-
-            match = re.search(
-                r'<svg[^>]*viewBox="([^"]+)"[^>]*>(.*?)</svg>',
-                svg,
-                re.DOTALL,
-            )
-
-            if not match:
-                return None
-
-            view_box, content = match.groups()
-
-            return (
-                f'<svg x="{{x}}" y="210" width="32" height="32" '
-                f'viewBox="{view_box}" '
-                f'xmlns="http://www.w3.org/2000/svg">'
-                f'{content}</svg>'
-            )
-
-        except Exception:
-            return None
-
     # ICON COLLECTION
     sorted_languages = sorted(
         languages.items(),
@@ -81,23 +43,25 @@ def generate_svg(languages, repository_count):
         if not slug:
             continue
 
-        icon = get_icon(slug)
+        index = len(icons)
 
-        if not icon:
-            continue
-
-        x = 68 + len(icons) * 64
-
-        if x > 452:
+        if index >= 6:
             break
 
-        icons.append(icon.replace("{x}", str(x)))
+        x = 68 + index * 64
+
+        icons.append(
+            f'<image class="language" '
+            f'x="{x}" y="210" width="32" height="32" '
+            f'xlink:href="https://cdn.simpleicons.org/{slug}"/>'
+        )
 
     icons_svg = "\n".join(icons)
 
     # SVG
     return f"""<svg
     xmlns="http://www.w3.org/2000/svg"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
     width="{width}"
     height="{height}"
     viewBox="0 0 {width} {height}"
@@ -117,6 +81,12 @@ def generate_svg(languages, repository_count):
                 animation: appear .7s ease forwards;
             }}
 
+            .language:nth-child(2) {{ animation-delay: .45s; }}
+            .language:nth-child(3) {{ animation-delay: .55s; }}
+            .language:nth-child(4) {{ animation-delay: .65s; }}
+            .language:nth-child(5) {{ animation-delay: .75s; }}
+            .language:nth-child(6) {{ animation-delay: .85s; }}
+
             .graph-motion {{
                 transform-box: view-box;
                 transform-origin: center;
@@ -135,13 +105,8 @@ def generate_svg(languages, repository_count):
                 animation: pulse 5s ease-in-out infinite;
             }}
 
-            .node:nth-child(3n) {{
-                animation-delay: -1.7s;
-            }}
-
-            .node:nth-child(3n + 1) {{
-                animation-delay: -3.2s;
-            }}
+            .node:nth-child(3n) {{ animation-delay: -1.7s; }}
+            .node:nth-child(3n + 1) {{ animation-delay: -3.2s; }}
 
             .highlight {{
                 animation: breathe 4.5s ease-in-out infinite;
@@ -149,16 +114,12 @@ def generate_svg(languages, repository_count):
 
             .connection {{
                 stroke-dasharray: 500;
+                stroke-dashoffset: 0;
                 animation: connection-flow 12s linear infinite;
             }}
 
-            .connection:nth-child(3n) {{
-                animation-delay: -4s;
-            }}
-
-            .connection:nth-child(3n + 1) {{
-                animation-delay: -8s;
-            }}
+            .connection:nth-child(3n) {{ animation-delay: -4s; }}
+            .connection:nth-child(3n + 1) {{ animation-delay: -8s; }}
 
             @keyframes appear {{
                 from {{
@@ -172,27 +133,15 @@ def generate_svg(languages, repository_count):
             }}
 
             @keyframes graph-drift {{
-                0% {{
-                    transform: translate(0, 0) scale(1);
-                }}
-                50% {{
-                    transform: translate(-5px, 4px) scale(1.012);
-                }}
-                100% {{
-                    transform: translate(4px, -5px) scale(1);
-                }}
+                0% {{ transform: translate(0, 0) scale(1); }}
+                50% {{ transform: translate(-5px, 4px) scale(1.012); }}
+                100% {{ transform: translate(4px, -5px) scale(1); }}
             }}
 
             @keyframes graph-float {{
-                0% {{
-                    transform: translate(0, 0);
-                }}
-                50% {{
-                    transform: translate(2px, -4px);
-                }}
-                100% {{
-                    transform: translate(-3px, 2px);
-                }}
+                0% {{ transform: translate(0, 0); }}
+                50% {{ transform: translate(2px, -4px); }}
+                100% {{ transform: translate(-3px, 2px); }}
             }}
 
             @keyframes pulse {{
@@ -242,7 +191,6 @@ def generate_svg(languages, repository_count):
     </defs>
 
     <g clip-path="url(#canvas)">
-        <!-- BACKGROUND -->
         <rect width="1100" height="420" fill="#0D0D12"/>
 
         <!-- GRAPH -->
@@ -351,7 +299,7 @@ def generate_svg(languages, repository_count):
         >Alexander Gritsuk</text>
 
         <!-- LANGUAGE ICONS -->
-        <g class="language">
+        <g>
             {icons_svg}
         </g>
     </g>
