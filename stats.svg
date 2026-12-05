@@ -1,228 +1,574 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <svg
     xmlns="http://www.w3.org/2000/svg"
-    xmlns:xlink="http://www.w3.org/1999/xlink"
-    width="1100"
-    height="420"
-    viewBox="0 0 1100 420"
+    width="1200"
+    height="654"
+    viewBox="0 0 1200 654"
     fill="none">
 
     <defs>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="5"/>
+        </filter>
+
+        <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#15141D"/>
+            <stop offset="100%" stop-color="#101016"/>
+        </linearGradient>
+
         <style>
-            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&amp;display=swap');
-
-            .name {
-                opacity: 0;
-                animation: appear 1.2s ease .3s forwards;
+            .edge {
+                animation: flow 18s linear infinite;
+                stroke-dasharray: 4 9;
             }
 
-            .language {
-                opacity: 0;
-                animation: appear .7s ease forwards;
+            .repo-node {
+                animation: appear .7s ease both;
             }
 
-            .language:nth-child(2) { animation-delay: .45s; }
-            .language:nth-child(3) { animation-delay: .55s; }
-            .language:nth-child(4) { animation-delay: .65s; }
-            .language:nth-child(5) { animation-delay: .75s; }
-            .language:nth-child(6) { animation-delay: .85s; }
-
-            .graph-motion {
-                transform-box: view-box;
-                transform-origin: center;
-                animation: graph-drift 24s ease-in-out infinite alternate;
+            .repo-node:nth-child(3n) {
+                animation-delay: .15s;
             }
 
-            .graph-nodes {
-                transform-box: view-box;
-                transform-origin: center;
-                animation: graph-float 11s ease-in-out infinite alternate;
+            .repo-node:nth-child(3n + 1) {
+                animation-delay: .3s;
             }
 
-            .node {
-                transform-box: fill-box;
-                transform-origin: center;
-                animation: pulse 5s ease-in-out infinite;
+            @keyframes flow {
+                to { stroke-dashoffset: -130; }
             }
-
-            .node:nth-child(3n) { animation-delay: -1.7s; }
-            .node:nth-child(3n + 1) { animation-delay: -3.2s; }
-
-            .highlight {
-                animation: breathe 4.5s ease-in-out infinite;
-            }
-
-            .connection {
-                stroke-dasharray: 500;
-                stroke-dashoffset: 0;
-                animation: connection-flow 12s linear infinite;
-            }
-
-            .connection:nth-child(3n) { animation-delay: -4s; }
-            .connection:nth-child(3n + 1) { animation-delay: -8s; }
 
             @keyframes appear {
-                from { opacity: 0; transform: translateY(9px); }
-                to { opacity: 1; transform: translateY(0); }
-            }
-
-            @keyframes graph-drift {
-                0% { transform: translate(0, 0) scale(1); }
-                50% { transform: translate(-5px, 4px) scale(1.012); }
-                100% { transform: translate(4px, -5px) scale(1); }
-            }
-
-            @keyframes graph-float {
-                0% { transform: translate(0, 0); }
-                50% { transform: translate(2px, -4px); }
-                100% { transform: translate(-3px, 2px); }
-            }
-
-            @keyframes pulse {
-                0%, 100% { opacity: .7; transform: scale(.9); }
-                50% { opacity: 1; transform: scale(1.15); }
-            }
-
-            @keyframes breathe {
-                0%, 100% { opacity: .2; }
-                50% { opacity: .65; }
-            }
-
-            @keyframes connection-flow {
-                0% { stroke-dashoffset: 500; }
-                100% { stroke-dashoffset: 0; }
+                from {
+                    opacity: 0;
+                    transform: translateY(5px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
             }
 
             @media (prefers-reduced-motion: reduce) {
                 *, *::before, *::after {
-                    animation-duration: 0.01ms !important;
-                    animation-iteration-count: 1 !important;
+                    animation: none !important;
                 }
             }
         </style>
-
-        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="5" result="blur"/>
-            <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-        </filter>
-
-        <filter id="soft-glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="11"/>
-        </filter>
-
-        <clipPath id="canvas">
-            <rect width="1100" height="420" rx="18"/>
-        </clipPath>
     </defs>
 
-    <g clip-path="url(#canvas)">
-        <rect width="1100" height="420" fill="#0D0D12"/>
+    <!-- BACKGROUND -->
+    <rect
+        width="1200"
+        height="654"
+        rx="18"
+        fill="#0D0D12"
+    />
 
-        <!-- GRAPH -->
-        <g class="graph-motion">
-            <g stroke="#8B7AB8" stroke-width="1" stroke-opacity=".28">
-                <path class="connection" d="M624 139 L683 91 L753 112 L821 65 L899 103"/>
-                <path class="connection" d="M624 139 L677 201 L742 176 L753 112"/>
-                <path class="connection" d="M683 91 L714 43 L821 65"/>
-                <path class="connection" d="M753 112 L812 151 L899 103"/>
-                <path class="connection" d="M742 176 L812 151 L874 208 L899 103"/>
-                <path class="connection" d="M677 201 L719 267 L790 242 L874 208"/>
-                <path class="connection" d="M742 176 L790 242"/>
-                <path class="connection" d="M812 151 L851 296 L790 242"/>
-                <path class="connection" d="M874 208 L951 175 L1007 222"/>
-                <path class="connection" d="M899 103 L951 175"/>
-                <path class="connection" d="M951 175 L1031 129 L1052 190"/>
-                <path class="connection" d="M1007 222 L1052 190 L1067 270"/>
-                <path class="connection" d="M874 208 L919 278 L1007 222"/>
-                <path class="connection" d="M790 242 L851 296 L919 278"/>
-                <path class="connection" d="M719 267 L770 333 L851 296"/>
-                <path class="connection" d="M919 278 L974 337 L1067 270"/>
-                <path class="connection" d="M951 175 L1007 222"/>
-                <path class="connection" d="M821 65 L899 103 L951 175"/>
-                <path class="connection" d="M624 139 L590 229 L677 201"/>
-                <path class="connection" d="M590 229 L719 267"/>
-                <path class="connection" d="M683 91 L624 139"/>
-                <path class="connection" d="M770 333 L851 296 L919 278"/>
-                <path class="connection" d="M974 337 L919 278"/>
-                <path class="connection" d="M1031 129 L899 103"/>
+    <!-- HEADER -->
+    <text
+        x="64"
+        y="83"
+        fill="#C4C1CC"
+        font-family="Arial, sans-serif"
+        font-size="43"
+        font-weight="600"
+        letter-spacing="-1.5"
+    >Alexander Gritsuk</text>
+
+    <text
+        x="66"
+        y="112"
+        fill="#777386"
+        font-family="Arial, sans-serif"
+        font-size="12"
+        letter-spacing="2"
+    >@beeaass / GITHUB REPOSITORY MAP</text>
+
+    <text
+        x="1136"
+        y="77"
+        fill="#A78BFA"
+        font-family="Arial, sans-serif"
+        font-size="13"
+        text-anchor="end"
+    >6 REPOSITORIES</text>
+
+    <!-- GRAPH PANEL -->
+    <rect
+        x="40"
+        y="140"
+        width="1120"
+        height="390"
+        rx="15"
+        fill="url(#panel)"
+        stroke="#282431"
+        stroke-width="1"
+    />
+
+    <text
+        x="65"
+        y="168"
+        fill="#777386"
+        font-family="Arial, sans-serif"
+        font-size="10"
+        letter-spacing="1.5"
+    >REPOSITORY CONNECTIONS</text>
+
+    <text
+        x="1135"
+        y="168"
+        fill="#777386"
+        font-family="Arial, sans-serif"
+        font-size="10"
+        text-anchor="end"
+    >6 NODES · 9 EDGES</text>
+
+    <!-- GRAPH -->
+    
+            <line
+                x1="75" y1="170"
+                x2="248.08" y2="260.68"
+                stroke="#F7DF1E"
+                stroke-width="2.11"
+                stroke-opacity="0.44"
+                class="edge"
+            />
+            
+
+            <line
+                x1="75" y1="170"
+                x2="75" y2="485"
+                stroke="#F7DF1E"
+                stroke-width="1.35"
+                stroke-opacity="0.24"
+                class="edge"
+            />
+            
+
+            <line
+                x1="75" y1="170"
+                x2="75" y2="338.9"
+                stroke="#F7DF1E"
+                stroke-width="1.89"
+                stroke-opacity="0.39"
+                class="edge"
+            />
+            
+
+            <line
+                x1="248.08" y1="260.68"
+                x2="322.89" y2="485"
+                stroke="#F7DF1E"
+                stroke-width="1.41"
+                stroke-opacity="0.26"
+                class="edge"
+            />
+            
+
+            <line
+                x1="248.08" y1="260.68"
+                x2="75" y2="485"
+                stroke="#F7DF1E"
+                stroke-width="1.36"
+                stroke-opacity="0.25"
+                class="edge"
+            />
+            
+
+            <line
+                x1="248.08" y1="260.68"
+                x2="75" y2="338.9"
+                stroke="#F7DF1E"
+                stroke-width="1.90"
+                stroke-opacity="0.39"
+                class="edge"
+            />
+            
+
+            <line
+                x1="322.89" y1="485"
+                x2="75" y2="485"
+                stroke="#3178C6"
+                stroke-width="1.36"
+                stroke-opacity="0.24"
+                class="edge"
+            />
+            
+
+            <line
+                x1="322.89" y1="485"
+                x2="75" y2="338.9"
+                stroke="#3178C6"
+                stroke-width="1.36"
+                stroke-opacity="0.24"
+                class="edge"
+            />
+            
+
+            <line
+                x1="75" y1="485"
+                x2="75" y2="338.9"
+                stroke="#1572B6"
+                stroke-width="1.96"
+                stroke-opacity="0.41"
+                class="edge"
+            />
+            
+
+            <g class="repo-node">
+                <title>beeaass/mixprice · 0 stars · JavaScript</title>
+
+                <circle
+                    cx="75" cy="170"
+                    r="12.00"
+                    fill="#F7DF1E"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="75" cy="170"
+                    r="5.00"
+                    fill="#F7DF1E"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="75" cy="170"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="75"
+                    y="190.00"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >mixprice</text>
             </g>
+            
 
-            <g stroke="#A78BFA" stroke-width="1.3" stroke-opacity=".42">
-                <path class="connection" d="M683 91 L742 176"/>
-                <path class="connection" d="M753 112 L899 103"/>
-                <path class="connection" d="M812 151 L951 175"/>
-                <path class="connection" d="M790 242 L919 278"/>
-                <path class="connection" d="M874 208 L1007 222"/>
+            <g class="repo-node">
+                <title>beeaass/beelinked · 0 stars · JavaScript</title>
+
+                <circle
+                    cx="248.08" cy="260.68"
+                    r="12.00"
+                    fill="#F7DF1E"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="248.08" cy="260.68"
+                    r="5.00"
+                    fill="#F7DF1E"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="248.08" cy="260.68"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="248.08"
+                    y="280.68"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >beelinked</text>
             </g>
+            
 
-            <g class="graph-nodes" fill="#A99AD2">
-                <circle class="node" cx="624" cy="139" r="3"/>
-                <circle class="node" cx="683" cy="91" r="4"/>
-                <circle class="node" cx="753" cy="112" r="5"/>
-                <circle class="node" cx="821" cy="65" r="3"/>
-                <circle class="node" cx="899" cy="103" r="5"/>
-                <circle class="node" cx="677" cy="201" r="3"/>
-                <circle class="node" cx="742" cy="176" r="7"/>
-                <circle class="node" cx="812" cy="151" r="4"/>
-                <circle class="node" cx="874" cy="208" r="6"/>
-                <circle class="node" cx="719" cy="267" r="3"/>
-                <circle class="node" cx="790" cy="242" r="5"/>
-                <circle class="node" cx="851" cy="296" r="3"/>
-                <circle class="node" cx="919" cy="278" r="5"/>
-                <circle class="node" cx="951" cy="175" r="4"/>
-                <circle class="node" cx="1007" cy="222" r="6"/>
-                <circle class="node" cx="1031" cy="129" r="3"/>
-                <circle class="node" cx="1052" cy="190" r="4"/>
-                <circle class="node" cx="1067" cy="270" r="3"/>
-                <circle class="node" cx="974" cy="337" r="3"/>
-                <circle class="node" cx="770" cy="333" r="3"/>
-                <circle class="node" cx="590" cy="229" r="2.5"/>
-                <circle class="node" cx="714" cy="43" r="2.5"/>
+            <g class="repo-node">
+                <title>Zrefer/MixSkinsDownloader · 0 stars · TypeScript</title>
+
+                <circle
+                    cx="322.89" cy="485"
+                    r="12.00"
+                    fill="#3178C6"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="322.89" cy="485"
+                    r="5.00"
+                    fill="#3178C6"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="322.89" cy="485"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="322.89"
+                    y="505.00"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >MixSkinsDownloader</text>
             </g>
+            
 
-            <g class="highlight" filter="url(#soft-glow)" fill="#A78BFA">
-                <circle cx="742" cy="176" r="15"/>
-                <circle cx="899" cy="103" r="13"/>
-                <circle cx="1007" cy="222" r="14"/>
+            <g class="repo-node">
+                <title>beeaass/beeaass · 0 stars · Python</title>
+
+                <circle
+                    cx="1125" cy="170"
+                    r="12.00"
+                    fill="#3776AB"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="1125" cy="170"
+                    r="5.00"
+                    fill="#3776AB"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="1125" cy="170"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="1125"
+                    y="190.00"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >beeaass</text>
             </g>
+            
 
-            <g class="graph-nodes" fill="#C4B5FD" filter="url(#glow)">
-                <circle class="node" cx="742" cy="176" r="5"/>
-                <circle class="node" cx="899" cy="103" r="4"/>
-                <circle class="node" cx="1007" cy="222" r="4"/>
+            <g class="repo-node">
+                <title>beeaass/contacts · 0 stars · CSS</title>
+
+                <circle
+                    cx="75" cy="485"
+                    r="12.00"
+                    fill="#1572B6"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="75" cy="485"
+                    r="5.00"
+                    fill="#1572B6"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="75" cy="485"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="75"
+                    y="505.00"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >contacts</text>
             </g>
+            
 
-            <g class="graph-nodes" fill="#8D80B1" opacity=".55">
-                <circle class="node" cx="648" cy="54" r="1.5"/>
-                <circle class="node" cx="705" cy="143" r="1.5"/>
-                <circle class="node" cx="781" cy="81" r="1.5"/>
-                <circle class="node" cx="839" cy="225" r="1.5"/>
-                <circle class="node" cx="925" cy="63" r="1.5"/>
-                <circle class="node" cx="982" cy="92" r="1.5"/>
-                <circle class="node" cx="1038" cy="303" r="1.5"/>
-                <circle class="node" cx="828" cy="351" r="1.5"/>
-                <circle class="node" cx="664" cy="302" r="1.5"/>
-                <circle class="node" cx="1080" cy="115" r="1.5"/>
+            <g class="repo-node">
+                <title>beeaass/TabSwitcher · 0 stars · JavaScript</title>
+
+                <circle
+                    cx="75" cy="338.9"
+                    r="12.00"
+                    fill="#F7DF1E"
+                    opacity=".10"
+                    filter="url(#glow)"
+                />
+
+                <circle
+                    cx="75" cy="338.9"
+                    r="5.00"
+                    fill="#F7DF1E"
+                    stroke="#0D0D12"
+                    stroke-width="2"
+                />
+
+                <circle
+                    cx="75" cy="338.9"
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity=".8"
+                />
+
+                <text
+                    x="75"
+                    y="358.90"
+                    fill="#B9B5C5"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                    text-anchor="middle"
+                >TabSwitcher</text>
             </g>
-        </g>
+            
 
-        <!-- NAME -->
-        <text class="name" x="64" y="150"
-              fill="#C4C1CC"
-              font-family="Montserrat, sans-serif"
-              font-size="52"
-              font-weight="600"
-              letter-spacing="-1.8">Alexander Gritsuk</text>
+    <!-- LANGUAGES -->
+    <text
+        x="64"
+        y="538"
+        fill="#777386"
+        font-family="Arial, sans-serif"
+        font-size="11"
+        letter-spacing="1.5"
+    >LANGUAGES &amp; TECHNOLOGIES</text>
 
-        <!-- LANGUAGE ICONS -->
-        <g>
-            <image class="language" x="68" y="210" width="32" height="32" xlink:href="https://cdn.simpleicons.org/javascript"/>
-<image class="language" x="132" y="210" width="32" height="32" xlink:href="https://cdn.simpleicons.org/typescript"/>
-<image class="language" x="196" y="210" width="32" height="32" xlink:href="https://cdn.simpleicons.org/python"/>
-<image class="language" x="260" y="210" width="32" height="32" xlink:href="https://cdn.simpleicons.org/css3"/>
-<image class="language" x="324" y="210" width="32" height="32" xlink:href="https://cdn.simpleicons.org/html5"/>
-        </g>
-    </g>
+    
+            <g>
+                <image
+                    href="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjQzRDMUNDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+SmF2YVNjcmlwdDwvdGl0bGU+PHBhdGggZD0iTTAgMGgyNHYyNEgwVjB6bTIyLjAzNCAxOC4yNzZjLS4xNzUtMS4wOTUtLjg4OC0yLjAxNS0zLjAwMy0yLjg3My0uNzM2LS4zNDUtMS41NTQtLjU4NS0xLjc5Ny0xLjE0LS4wOTEtLjMzLS4xMDUtLjUxLS4wNDYtLjcwNS4xNS0uNjQ2LjkxNS0uODQgMS41MTUtLjY2LjM5LjEyLjc1LjQyLjk3Ni45IDEuMDM0LS42NzYgMS4wMzQtLjY3NiAxLjc1NS0xLjEyNS0uMjctLjQyLS40MDQtLjYwMS0uNTg2LS43OC0uNjMtLjcwNS0xLjQ2OS0xLjA2NS0yLjgzNC0xLjAzNGwtLjcwNS4wODljLS42NzYuMTY1LTEuMzIuNTI1LTEuNzEgMS4wMDUtMS4xNCAxLjI5MS0uODExIDMuNTQxLjU2OSA0LjQ3MSAxLjM2NSAxLjAyIDMuMzYxIDEuMjQ0IDMuNjE2IDIuMjA1LjI0IDEuMTctLjg3IDEuNTQ1LTEuOTY2IDEuNDEtLjgxMS0uMTgtMS4yNi0uNTg2LTEuNzU1LTEuMzM2bC0xLjgzIDEuMDUxYy4yMS40OC40NS42ODkuODEgMS4xMDkgMS43NCAxLjc1NiA2LjA5IDEuNjY2IDYuODcxLTEuMDA0LjAyOS0uMDkuMjQtLjcwNS4wNzQtMS42NWwuMDQ2LjA2N3ptLTguOTgzLTcuMjQ1aC0yLjI0OGMwIDEuOTM4LS4wMDkgMy44NjQtLjAwOSA1LjgwNSAwIDEuMjMyLjA2MyAyLjM2My0uMTM4IDIuNzExLS4zMy42ODktMS4xOC42MDEtMS41NjYuNDgtLjM5Ni0uMTk2LS41OTctLjQ2Ni0uODMtLjg1NS0uMDYzLS4xMDUtLjExLS4xOTYtLjEyNy0uMTk2bC0xLjgyNSAxLjEyNWMuMzA1LjYzLjc1IDEuMTcyIDEuMzI0IDEuNTE3Ljg1NS41MSAyLjAwNC42NzUgMy4yMDcuNDA1Ljc4My0uMjI2IDEuNDU4LS42OTEgMS44MTEtMS40MTEuNTEtLjkzLjQwMi0yLjA3LjM5Ny0zLjM0Ni4wMTItMi4wNTQgMC00LjEwOSAwLTYuMTc5bC4wMDQtLjA1NnoiLz48L3N2Zz4="
+                    x="64"
+                    y="565"
+                    width="23"
+                    height="23"
+                />
+
+                <text
+                    x="96"
+                    y="575"
+                    fill="#C4C1CC"
+                    font-family="Arial, sans-serif"
+                    font-size="11"
+                    font-weight="600"
+                >JavaScript</text>
+
+                <text
+                    x="96"
+                    y="590"
+                    fill="#F7DF1E"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                >56.9%</text>
+            </g>
+            
+
+            <g>
+                <image
+                    href="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjQzRDMUNDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+VHlwZVNjcmlwdDwvdGl0bGU+PHBhdGggZD0iTTEuMTI1IDBDLjUwMiAwIDAgLjUwMiAwIDEuMTI1djIxLjc1QzAgMjMuNDk4LjUwMiAyNCAxLjEyNSAyNGgyMS43NWMuNjIzIDAgMS4xMjUtLjUwMiAxLjEyNS0xLjEyNVYxLjEyNUMyNCAuNTAyIDIzLjQ5OCAwIDIyLjg3NSAwem0xNy4zNjMgOS43NWMuNjEyIDAgMS4xNTQuMDM3IDEuNjI3LjExMWE2LjM4IDYuMzggMCAwIDEgMS4zMDYuMzR2Mi40NThhMy45NSAzLjk1IDAgMCAwLS42NDMtLjM2MSA1LjA5MyA1LjA5MyAwIDAgMC0uNzE3LS4yNiA1LjQ1MyA1LjQ1MyAwIDAgMC0xLjQyNi0uMmMtLjMgMC0uNTczLjAyOC0uODE5LjA4NmEyLjEgMi4xIDAgMCAwLS42MjMuMjQyYy0uMTcuMTA0LS4zLjIyOS0uMzkzLjM3NGEuODg4Ljg4OCAwIDAgMC0uMTQuNDljMCAuMTk2LjA1My4zNzMuMTU2LjUyOS4xMDQuMTU2LjI1Mi4zMDQuNDQzLjQ0NHMuNDIzLjI3Ni42OTYuNDFjLjI3My4xMzUuNTgyLjI3NC45MjYuNDE2LjQ3LjE5Ny44OTIuNDA3IDEuMjY2LjYyOC4zNzQuMjIyLjY5NS40NzMuOTYzLjc1My4yNjguMjc5LjQ3Mi41OTguNjE0Ljk1Ny4xNDIuMzU5LjIxNC43NzYuMjE0IDEuMjUzIDAgLjY1Ny0uMTI1IDEuMjEtLjM3MyAxLjY1NmEzLjAzMyAzLjAzMyAwIDAgMS0xLjAxMiAxLjA4NSA0LjM4IDQuMzggMCAwIDEtMS40ODcuNTk2Yy0uNTY2LjEyLTEuMTYzLjE4LTEuNzkuMThhOS45MTYgOS45MTYgMCAwIDEtMS44NC0uMTY0IDUuNTQ0IDUuNTQ0IDAgMCAxLTEuNTEyLS40OTN2LTIuNjNhNS4wMzMgNS4wMzMgMCAwIDAgMy4yMzcgMS4yYy4zMzMgMCAuNjI0LS4wMy44NzItLjA5LjI0OS0uMDYuNDU2LS4xNDQuNjIzLS4yNS4xNjYtLjEwOC4yOS0uMjM0LjM3My0uMzhhMS4wMjMgMS4wMjMgMCAwIDAtLjA3NC0xLjA4OSAyLjEyIDIuMTIgMCAwIDAtLjUzNy0uNSA1LjU5NyA1LjU5NyAwIDAgMC0uODA3LS40NDQgMjcuNzIgMjcuNzIgMCAwIDAtMS4wMDctLjQzNmMtLjkxOC0uMzgzLTEuNjAyLS44NTItMi4wNTMtMS40MDUtLjQ1LS41NTMtLjY3Ni0xLjIyMi0uNjc2LTIuMDA1IDAtLjYxNC4xMjMtMS4xNDEuMzY5LTEuNTgyLjI0Ni0uNDQxLjU4LS44MDQgMS4wMDQtMS4wODlhNC40OTQgNC40OTQgMCAwIDEgMS40Ny0uNjI5IDcuNTM2IDcuNTM2IDAgMCAxIDEuNzctLjIwMXptLTE1LjExMy4xODhoOS41NjN2Mi4xNjZIOS41MDZ2OS42NDZINi43ODl2LTkuNjQ2SDMuMzc1eiIvPjwvc3ZnPg=="
+                    x="201"
+                    y="565"
+                    width="23"
+                    height="23"
+                />
+
+                <text
+                    x="233"
+                    y="575"
+                    fill="#C4C1CC"
+                    font-family="Arial, sans-serif"
+                    font-size="11"
+                    font-weight="600"
+                >TypeScript</text>
+
+                <text
+                    x="233"
+                    y="590"
+                    fill="#3178C6"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                >8.0%</text>
+            </g>
+            
+
+            <g>
+                <image
+                    href="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjQzRDMUNDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UHl0aG9uPC90aXRsZT48cGF0aCBkPSJNMTEuODU4IDBjLS45NzguMDA1LTEuOTEzLjA4OC0yLjczNi4yMzRDNi43LjY2MiA2LjI2IDEuNTU4IDYuMjYgMy4yMXYyLjE4Mmg1LjcyNXYuNzI3SDQuMTExYy0xLjY2NCAwLTMuMTIxIDEtMy41NzcgMi45MDMtLjUyNiAyLjE4MS0uNTQ5IDMuNTQyIDAgNS44Mi40MDcgMS42OTQgMS4zNzkgMi45MDIgMy4wNDMgMi45MDJoMS45Njl2LTIuNjE2YzAtMS44OSAxLjYzNS0zLjU1NyAzLjU3Ni0zLjU1N2g1LjcyYzEuNTkxIDAgMi44NjItMS4zMSAyLjg2Mi0yLjkxdi01LjQ1YzAtMS41NTMtMS4zMDktMi43MTgtMi44NjMtMi45NzdBMTggMTggMCAwIDAgMTEuODU4IDBNOC43NjIgMS43NTVjLjU5MSAwIDEuMDc0LjQ5MSAxLjA3NCAxLjA5NSAwIC42MDEtLjQ4MyAxLjA4Ny0xLjA3NCAxLjA4N0ExLjA4IDEuMDggMCAwIDEgNy42ODggMi44NWMwLS42MDQuNDgtMS4wOTUgMS4wNzQtMS4wOTVtOS42NTYgNC4zNjR2Mi41NDNjMCAxLjk3MS0xLjY3MSAzLjYzLTMuNTc3IDMuNjNIOS4xMjJjLTEuNTY2IDAtMi44NjIgMS4zNC0yLjg2MiAyLjkxdjUuNDUyYzAgMS41NTEgMS4zNDkgMi40NjQgMi44NjIgMi45MSAxLjgxMy41MzIgMy41NS42MjggNS43MiAwIDEuNDQtLjQxOCAyLjg2Mi0xLjI1OCAyLjg2Mi0yLjkxVjE4LjQ3aC01LjcxOXYtLjcyN2g4LjU4MmMxLjY2NCAwIDIuMjg0LTEuMTYgMi44NjItMi45MDMuNTk4LTEuNzkzLjU3My0zLjUxOCAwLTUuODE5LS40MS0xLjY1Ni0xLjE5Ni0yLjkwMy0yLjg2Mi0yLjkwM3ptLTMuMjE2IDEzLjgwN2ExLjA4IDEuMDggMCAwIDEgMS4wNzQgMS4wODhjMCAuNjA0LS40OCAxLjA5NC0xLjA3NCAxLjA5NC0uNTkyIDAtMS4wNzUtLjQ5LTEuMDc1LTEuMDk0IDAtLjYwMS40ODMtMS4wODggMS4wNzUtMS4wODgiLz48L3N2Zz4="
+                    x="338"
+                    y="565"
+                    width="23"
+                    height="23"
+                />
+
+                <text
+                    x="370"
+                    y="575"
+                    fill="#C4C1CC"
+                    font-family="Arial, sans-serif"
+                    font-size="11"
+                    font-weight="600"
+                >Python</text>
+
+                <text
+                    x="370"
+                    y="590"
+                    fill="#3776AB"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                >6.0%</text>
+            </g>
+            
+
+            <g>
+                <image
+                    href="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjQzRDMUNDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+SFRNTDU8L3RpdGxlPjxwYXRoIGQ9Ik0xLjUgMGgyMWwtMS45MSAyMS41NjNMMTEuOTc3IDI0bC04LjU2NC0yLjQzOEwxLjUgMHptNy4wMzEgOS43NWwtLjIzMi0yLjcxOCAxMC4wNTkuMDAzLjIzLTIuNjIyTDUuNDEyIDQuNDFsLjY5OCA4LjAxaDkuMTI2bC0uMzI2IDMuNDI2LTIuOTEuODA0LTIuOTU1LS44MS0uMTg4LTIuMTFINi4yNDhsLjMzIDQuMTcxTDEyIDE5LjM1MWw1LjM3OS0xLjQ0My43NDQtOC4xNTdIOC41MzF6Ii8+PC9zdmc+"
+                    x="475"
+                    y="565"
+                    width="23"
+                    height="23"
+                />
+
+                <text
+                    x="507"
+                    y="575"
+                    fill="#C4C1CC"
+                    font-family="Arial, sans-serif"
+                    font-size="11"
+                    font-weight="600"
+                >HTML</text>
+
+                <text
+                    x="507"
+                    y="590"
+                    fill="#E34F26"
+                    font-family="Arial, sans-serif"
+                    font-size="10"
+                >1.7%</text>
+            </g>
+            
+
+    <!-- FOOTER -->
+    <text
+        x="1136"
+        y="639"
+        fill="#55515F"
+        font-family="Arial, sans-serif"
+        font-size="9"
+        text-anchor="end"
+    >GENERATED AUTOMATICALLY · GITHUB API</text>
+
 </svg>
