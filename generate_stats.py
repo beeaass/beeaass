@@ -1,9 +1,6 @@
 
 import os
 import sys
-import math
-import time
-import random
 import base64
 
 from html import escape
@@ -14,20 +11,10 @@ import requests
 # CONFIG
 GITHUB_API = "https://api.github.com"
 GITHUB_USERNAME = "beeaass"
-
 TOKEN = os.getenv("GH_TOKEN")
+
 OUTPUT_FILE = "stats.svg"
-
 REQUEST_TIMEOUT = 30
-GRAPH_REPOSITORIES_LIMIT = 48
-GRAPH_NEIGHBORS = 3
-
-SVG_WIDTH = 1200
-GRAPH_HEIGHT = 390
-
-ACCENT = "#A78BFA"
-BACKGROUND = "#0D0D12"
-TEXT_COLOR = "#C4C1CC"
 
 
 # LANGUAGE ICONS
@@ -58,31 +45,31 @@ ICON_MAP = {
 }
 
 
-# LANGUAGE COLORS
-LANGUAGE_COLORS = {
-    "Java": "#ED8B00",
-    "Go": "#00ADD8",
-    "TypeScript": "#3178C6",
-    "Python": "#3776AB",
-    "Kotlin": "#A97BFF",
-    "JavaScript": "#F7DF1E",
-    "Rust": "#DEA584",
-    "C++": "#00599C",
-    "C#": "#68217A",
-    "C": "#555555",
-    "HTML": "#E34F26",
-    "CSS": "#1572B6",
-    "PHP": "#777BB4",
-    "Ruby": "#CC342D",
-    "Swift": "#F05138",
-    "Dart": "#0175C2",
-    "Scala": "#DC322F",
-    "Lua": "#000080",
-    "Shell": "#89E051",
-    "PowerShell": "#5391FE",
-    "Vue": "#41B883",
-    "React": "#61DAFB",
-    "Svelte": "#FF3E00",
+# ICON COLORS
+ICON_COLORS = {
+    "Java": "ED8B00",
+    "Go": "00ADD8",
+    "TypeScript": "3178C6",
+    "Python": "3776AB",
+    "Kotlin": "7F52FF",
+    "JavaScript": "F7DF1E",
+    "Rust": "DEA584",
+    "C++": "00599C",
+    "C#": "68217A",
+    "C": "A8B9CC",
+    "HTML": "E34F26",
+    "CSS": "1572B6",
+    "PHP": "777BB4",
+    "Ruby": "CC342D",
+    "Swift": "F05138",
+    "Dart": "0175C2",
+    "Scala": "DC322F",
+    "Lua": "000080",
+    "Shell": "89E051",
+    "PowerShell": "5391FE",
+    "Vue": "41B883",
+    "React": "61DAFB",
+    "Svelte": "FF3E00",
 }
 
 
@@ -116,16 +103,14 @@ def get_profile(session):
 
     profile = response.json()
 
-    return {
-        "name": profile.get("name") or profile["login"],
-        "login": profile["login"],
-        "avatar": profile.get("avatar_url"),
-        "public_repos": profile.get("public_repos", 0),
-    }
+    return escape(
+        profile.get("name") or profile["login"]
+    )
 
 
 # REPOSITORIES
 def get_repositories(session):
+    """Fetch all repositories accessible to the authenticated account."""
     repositories = []
     page = 1
 
@@ -156,7 +141,7 @@ def get_repositories(session):
 
         page += 1
 
-    # Deduplicate by immutable GitHub repository ID.
+    # Deduplicate repositories by their immutable GitHub ID.
     unique = {
         repository["id"]: repository
         for repository in repositories
@@ -166,38 +151,32 @@ def get_repositories(session):
 
 
 # LANGUAGE STATISTICS
-def collect_repository_data(session, repositories):
+def collect_languages(session, repositories):
+    """Aggregate language byte counts across accessible repositories."""
     totals = {}
-    repository_data = []
 
     for index, repository in enumerate(repositories, start=1):
+        languages_url = repository.get("languages_url")
+
+        if not languages_url:
+            continue
+
         response = session.get(
-            repository["languages_url"],
+            languages_url,
             timeout=REQUEST_TIMEOUT,
         )
 
         response.raise_for_status()
 
-        languages = response.json()
-
-        for language, size in languages.items():
+        for language, size in response.json().items():
             totals[language] = totals.get(language, 0) + size
-
-        repository_data.append({
-            "id": repository["id"],
-            "name": repository["name"],
-            "full_name": repository["full_name"],
-            "languages": languages,
-            "stars": repository.get("stargazers_count", 0),
-            "forks": repository.get("forks_count", 0),
-        })
 
         print(
             f"[{index}/{len(repositories)}] "
-            f"{repository['full_name']}"
+            f"{repository.get('full_name', repository.get('name', 'repository'))}"
         )
 
-    totals = dict(
+    return dict(
         sorted(
             totals.items(),
             key=lambda item: item[1],
@@ -205,247 +184,21 @@ def collect_repository_data(session, repositories):
         )
     )
 
-    return repository_data, totals
-
-
-# GRAPH
-def get_repository_language(repository):
-    languages = repository["languages"]
-
-    if not languages:
-        return None
-
-    return max(languages.items(), key=lambda item: item[1])[0]
-
-
-def build_graph(repositories):
-    """
-    Build repository connections using language similarity.
-
-    Each repository is represented by a node.
-    Shared languages create weighted connections.
-    """
-
-    # Select repositories with the most code.
-    nodes = sorted(
-        repositories,
-        key=lambda repository: (
-            sum(repository["languages"].values()),
-            repository["stars"],
-        ),
-        reverse=True,
-    )[:GRAPH_REPOSITORIES_LIMIT]
-
-    if not nodes:
-        return [], []
-
-    # Calculate language proportions.
-    proportions = []
-
-    for repository in nodes:
-        languages = repository["languages"]
-        total = sum(languages.values())
-
-        if total == 0:
-            proportions.append({})
-            continue
-
-        proportions.append({
-            language: size / total
-            for language, size in languages.items()
-        })
-
-    # Calculate similarity between repositories.
-    candidates = {}
-
-    for i in range(len(nodes)):
-        for j in range(i + 1, len(nodes)):
-            shared = (
-                set(proportions[i])
-                & set(proportions[j])
-            )
-
-            if not shared:
-                continue
-
-            similarity = sum(
-                min(
-                    proportions[i][language],
-                    proportions[j][language],
-                )
-                for language in shared
-            )
-
-            candidates[(i, j)] = similarity
-
-    # Keep only the strongest connections per repository.
-    selected_edges = set()
-
-    for index in range(len(nodes)):
-        neighbors = []
-
-        for (i, j), weight in candidates.items():
-            if i == index:
-                neighbors.append((j, weight))
-            elif j == index:
-                neighbors.append((i, weight))
-
-        neighbors.sort(
-            key=lambda item: item[1],
-            reverse=True,
-        )
-
-        for neighbor, _ in neighbors[:GRAPH_NEIGHBORS]:
-            selected_edges.add(
-                tuple(sorted((index, neighbor)))
-            )
-
-    edges = [
-        {
-            "source": i,
-            "target": j,
-            "weight": candidates[(i, j)],
-        }
-        for i, j in sorted(selected_edges)
-    ]
-
-    return nodes, edges
-
-
-# FORCE-DIRECTED LAYOUT
-def calculate_positions(nodes, edges):
-    """
-    Fruchterman-Reingold-inspired force-directed layout.
-
-    Nodes repel each other.
-    Connected repositories attract each other.
-    """
-
-    count = len(nodes)
-
-    if count == 0:
-        return []
-
-    if count == 1:
-        return [(SVG_WIDTH / 2, 330)]
-
-    random.seed(42)
-
-    left = 75
-    right = SVG_WIDTH - 75
-    top = 170
-    bottom = 485
-
-    width = right - left
-    height = bottom - top
-
-    area = width * height
-    k = math.sqrt(area / count)
-
-    positions = [
-        [
-            random.uniform(left, right),
-            random.uniform(top, bottom),
-        ]
-        for _ in range(count)
-    ]
-
-    temperature = min(width, height) * 0.12
-
-    for iteration in range(180):
-        displacement = [
-            [0.0, 0.0]
-            for _ in range(count)
-        ]
-
-        # Repulsion between all nodes.
-        for i in range(count):
-            for j in range(i + 1, count):
-                dx = positions[i][0] - positions[j][0]
-                dy = positions[i][1] - positions[j][1]
-
-                distance = math.sqrt(dx * dx + dy * dy) or 0.01
-
-                force = (k * k) / distance
-
-                fx = (dx / distance) * force
-                fy = (dy / distance) * force
-
-                displacement[i][0] += fx
-                displacement[i][1] += fy
-
-                displacement[j][0] -= fx
-                displacement[j][1] -= fy
-
-        # Attraction between connected repositories.
-        for edge in edges:
-            i = edge["source"]
-            j = edge["target"]
-
-            dx = positions[i][0] - positions[j][0]
-            dy = positions[i][1] - positions[j][1]
-
-            distance = math.sqrt(dx * dx + dy * dy) or 0.01
-
-            similarity = edge["weight"]
-
-            force = (
-                distance * distance / k
-            ) * (0.4 + similarity * 1.5)
-
-            fx = (dx / distance) * force
-            fy = (dy / distance) * force
-
-            displacement[i][0] -= fx
-            displacement[i][1] -= fy
-
-            displacement[j][0] += fx
-            displacement[j][1] += fy
-
-        # Move nodes and gradually cool the simulation.
-        for i in range(count):
-            dx, dy = displacement[i]
-
-            distance = math.sqrt(dx * dx + dy * dy) or 0.01
-
-            scale = min(distance, temperature) / distance
-
-            positions[i][0] += dx * scale
-            positions[i][1] += dy * scale
-
-            positions[i][0] = min(
-                max(positions[i][0], left),
-                right,
-            )
-
-            positions[i][1] = min(
-                max(positions[i][1], top),
-                bottom,
-            )
-
-        temperature *= 0.965
-
-    return [
-        (round(x, 2), round(y, 2))
-        for x, y in positions
-    ]
-
 
 # LANGUAGE ICONS
 def download_language_icons(session, languages):
-    """
-    Download Simple Icons and embed them as Base64 SVG images.
-    """
+    """Download colored Simple Icons and encode them as Base64."""
 
     icons = {}
 
     for language, _ in languages:
         slug = ICON_MAP.get(language)
+        color = ICON_COLORS.get(language)
 
-        if not slug:
+        if not slug or not color:
             continue
 
-        url = f"https://cdn.simpleicons.org/{slug}/C4C1CC"
+        url = f"https://cdn.simpleicons.org/{slug}/{color}"
 
         try:
             response = session.get(
@@ -455,14 +208,15 @@ def download_language_icons(session, languages):
 
             response.raise_for_status()
 
-            svg_content = response.content
-
-            if b"<svg" not in svg_content[:1000]:
-                print(f"Invalid icon received: {language}")
+            if b"<svg" not in response.content[:1000]:
+                print(
+                    f"Invalid SVG icon: {language}",
+                    file=sys.stderr,
+                )
                 continue
 
             encoded = base64.b64encode(
-                svg_content
+                response.content
             ).decode("ascii")
 
             icons[language] = (
@@ -473,377 +227,311 @@ def download_language_icons(session, languages):
 
         except requests.RequestException as error:
             print(
-                f"Could not download {language} icon: {error}",
+                f"Icon download failed ({language}): {error}",
                 file=sys.stderr,
             )
 
     return icons
 
 
-# SVG HELPERS
-def format_size(size):
-    value = float(size)
-
-    for unit in ("B", "KB", "MB", "GB", "TB"):
-        if value < 1024 or unit == "TB":
-            return f"{value:.1f} {unit}"
-
-        value /= 1024
-
-
-def render_graph(nodes, edges, positions):
-    elements = []
-
-    # Connections.
-    for edge in edges:
-        x1, y1 = positions[edge["source"]]
-        x2, y2 = positions[edge["target"]]
-
-        source_language = get_repository_language(
-            nodes[edge["source"]]
-        )
-
-        color = LANGUAGE_COLORS.get(
-            source_language,
-            ACCENT,
-        )
-
-        opacity = 0.15 + edge["weight"] * 0.4
-
-        elements.append(
-            f"""
-            <line
-                x1="{x1}" y1="{y1}"
-                x2="{x2}" y2="{y2}"
-                stroke="{color}"
-                stroke-width="{1 + edge['weight'] * 1.5:.2f}"
-                stroke-opacity="{opacity:.2f}"
-                class="edge"
-            />
-            """
-        )
-
-    # Nodes.
-    for index, repository in enumerate(nodes):
-        x, y = positions[index]
-
-        language = get_repository_language(repository)
-
-        color = LANGUAGE_COLORS.get(
-            language,
-            ACCENT,
-        )
-
-        stars = repository["stars"]
-
-        radius = min(
-            11,
-            5 + math.log1p(stars) * 1.2,
-        )
-
-        full_name = escape(repository["full_name"])
-        short_name = escape(repository["name"])
-
-        if len(short_name) > 19:
-            short_name = short_name[:17] + "…"
-
-        elements.append(
-            f"""
-            <g class="repo-node">
-                <title>{full_name} · {stars} stars · {escape(language or "Unknown")}</title>
-
-                <circle
-                    cx="{x}" cy="{y}"
-                    r="{radius + 7:.2f}"
-                    fill="{color}"
-                    opacity=".10"
-                    filter="url(#glow)"
-                />
-
-                <circle
-                    cx="{x}" cy="{y}"
-                    r="{radius:.2f}"
-                    fill="{color}"
-                    stroke="#0D0D12"
-                    stroke-width="2"
-                />
-
-                <circle
-                    cx="{x}" cy="{y}"
-                    r="2"
-                    fill="#FFFFFF"
-                    opacity=".8"
-                />
-
-                <text
-                    x="{x}"
-                    y="{y + radius + 15:.2f}"
-                    fill="#B9B5C5"
-                    font-family="Arial, sans-serif"
-                    font-size="10"
-                    text-anchor="middle"
-                >{short_name}</text>
-            </g>
-            """
-        )
-
-    return "\n".join(elements)
-
-
+# LANGUAGE ICONS SVG
 def render_language_icons(languages, icons):
+    total = sum(size for _, size in languages)
+
     elements = []
+    displayed = 0
 
-    columns = 8
-    cell_width = 137
-    start_x = 64
-    start_y = 565
+    for language, size in languages:
+        if displayed >= 6:
+            break
 
-    supported = [
-        (language, size)
-        for language, size in languages
-        if language in icons
-    ]
+        icon = icons.get(language)
 
-    total_bytes = sum(size for _, size in languages)
+        if not icon:
+            continue
 
-    for index, (language, size) in enumerate(supported):
-        column = index % columns
-        row = index // columns
-
-        x = start_x + column * cell_width
-        y = start_y + row * 64
+        x = 68 + displayed * 64
 
         percentage = (
-            size / total_bytes * 100
-            if total_bytes
+            size / total * 100
+            if total
             else 0
         )
 
-        color = LANGUAGE_COLORS.get(
-            language,
-            TEXT_COLOR,
-        )
-
         elements.append(
             f"""
-            <g>
+            <g class="language">
                 <image
-                    href="{icons[language]}"
                     x="{x}"
-                    y="{y}"
-                    width="23"
-                    height="23"
+                    y="210"
+                    width="32"
+                    height="32"
+                    xlink:href="{icon}"
                 />
 
                 <text
-                    x="{x + 32}"
-                    y="{y + 10}"
-                    fill="{TEXT_COLOR}"
-                    font-family="Arial, sans-serif"
-                    font-size="11"
-                    font-weight="600"
+                    x="{x + 16}"
+                    y="257"
+                    fill="#C4C1CC"
+                    font-family="Montserrat, sans-serif"
+                    font-size="9"
+                    text-anchor="middle"
                 >{escape(language)}</text>
 
                 <text
-                    x="{x + 32}"
-                    y="{y + 25}"
-                    fill="{color}"
-                    font-family="Arial, sans-serif"
-                    font-size="10"
+                    x="{x + 16}"
+                    y="273"
+                    fill="#A78BFA"
+                    font-family="Montserrat, sans-serif"
+                    font-size="9"
+                    text-anchor="middle"
                 >{percentage:.1f}%</text>
             </g>
             """
         )
 
-    return "\n".join(elements), len(supported)
+        displayed += 1
+
+    return "\n".join(elements)
 
 
 # SVG GENERATOR
-def generate_svg(profile, repositories, languages, icons):
-    nodes, edges = build_graph(repositories)
+def generate_svg(languages, name, icons):
+    width, height = 1100, 420
 
-    positions = calculate_positions(
-        nodes,
-        edges,
-    )
+    if not languages:
+        raise RuntimeError(
+            "No language statistics found in accessible repositories."
+        )
 
-    graph_svg = render_graph(
-        nodes,
-        edges,
-        positions,
-    )
-
-    language_svg, language_count = render_language_icons(
+    icons_svg = render_language_icons(
         languages,
         icons,
     )
 
-    columns = 8
-    rows = math.ceil(language_count / columns)
-
-    height = max(
-        640,
-        565 + rows * 64 + 25,
-    )
-
-    name = escape(profile["name"])
-    login = escape(profile["login"])
-
-    repository_count = len(repositories)
-    graph_count = len(nodes)
-    connection_count = len(edges)
-
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg
+    return f"""<svg
     xmlns="http://www.w3.org/2000/svg"
-    width="{SVG_WIDTH}"
+    xmlns:xlink="http://www.w3.org/1999/xlink"
+    width="{width}"
     height="{height}"
-    viewBox="0 0 {SVG_WIDTH} {height}"
+    viewBox="0 0 {width} {height}"
     fill="none">
 
     <defs>
-        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="5"/>
-        </filter>
-
-        <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#15141D"/>
-            <stop offset="100%" stop-color="#101016"/>
-        </linearGradient>
-
         <style>
-            .edge {{
-                animation: flow 18s linear infinite;
-                stroke-dasharray: 4 9;
+            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&amp;display=swap');
+
+            .name {{
+                opacity: 0;
+                animation: appear 1.2s ease .3s forwards;
             }}
 
-            .repo-node {{
-                animation: appear .7s ease both;
+            .language {{
+                opacity: 0;
+                animation: appear .7s ease forwards;
             }}
 
-            .repo-node:nth-child(3n) {{
-                animation-delay: .15s;
+            .language:nth-child(2) {{ animation-delay: .45s; }}
+            .language:nth-child(3) {{ animation-delay: .55s; }}
+            .language:nth-child(4) {{ animation-delay: .65s; }}
+            .language:nth-child(5) {{ animation-delay: .75s; }}
+            .language:nth-child(6) {{ animation-delay: .85s; }}
+
+            .graph-motion {{
+                transform-box: view-box;
+                transform-origin: center;
+                animation: graph-drift 24s ease-in-out infinite alternate;
             }}
 
-            .repo-node:nth-child(3n + 1) {{
-                animation-delay: .3s;
+            .graph-nodes {{
+                transform-box: view-box;
+                transform-origin: center;
+                animation: graph-float 11s ease-in-out infinite alternate;
             }}
 
-            @keyframes flow {{
-                to {{ stroke-dashoffset: -130; }}
+            .node {{
+                transform-box: fill-box;
+                transform-origin: center;
+                animation: pulse 5s ease-in-out infinite;
             }}
+
+            .node:nth-child(3n) {{ animation-delay: -1.7s; }}
+            .node:nth-child(3n + 1) {{ animation-delay: -3.2s; }}
+
+            .highlight {{
+                animation: breathe 4.5s ease-in-out infinite;
+            }}
+
+            .connection {{
+                stroke-dasharray: 500;
+                stroke-dashoffset: 0;
+                animation: connection-flow 12s linear infinite;
+            }}
+
+            .connection:nth-child(3n) {{ animation-delay: -4s; }}
+            .connection:nth-child(3n + 1) {{ animation-delay: -8s; }}
 
             @keyframes appear {{
-                from {{
-                    opacity: 0;
-                    transform: translateY(5px);
-                }}
-                to {{
-                    opacity: 1;
-                    transform: translateY(0);
-                }}
+                from {{ opacity: 0; transform: translateY(9px); }}
+                to {{ opacity: 1; transform: translateY(0); }}
+            }}
+
+            @keyframes graph-drift {{
+                0% {{ transform: translate(0, 0) scale(1); }}
+                50% {{ transform: translate(-5px, 4px) scale(1.012); }}
+                100% {{ transform: translate(4px, -5px) scale(1); }}
+            }}
+
+            @keyframes graph-float {{
+                0% {{ transform: translate(0, 0); }}
+                50% {{ transform: translate(2px, -4px); }}
+                100% {{ transform: translate(-3px, 2px); }}
+            }}
+
+            @keyframes pulse {{
+                0%, 100% {{ opacity: .7; transform: scale(.9); }}
+                50% {{ opacity: 1; transform: scale(1.15); }}
+            }}
+
+            @keyframes breathe {{
+                0%, 100% {{ opacity: .2; }}
+                50% {{ opacity: .65; }}
+            }}
+
+            @keyframes connection-flow {{
+                0% {{ stroke-dashoffset: 500; }}
+                100% {{ stroke-dashoffset: 0; }}
             }}
 
             @media (prefers-reduced-motion: reduce) {{
                 *, *::before, *::after {{
-                    animation: none !important;
+                    animation-duration: 0.01ms !important;
+                    animation-iteration-count: 1 !important;
                 }}
             }}
         </style>
+
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+
+        <filter id="soft-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="11"/>
+        </filter>
+
+        <clipPath id="canvas">
+            <rect width="1100" height="420" rx="18"/>
+        </clipPath>
     </defs>
 
-    <!-- BACKGROUND -->
-    <rect
-        width="{SVG_WIDTH}"
-        height="{height}"
-        rx="18"
-        fill="{BACKGROUND}"
-    />
+    <g clip-path="url(#canvas)">
+        <rect width="1100" height="420" fill="#0D0D12"/>
 
-    <!-- HEADER -->
-    <text
-        x="64"
-        y="83"
-        fill="{TEXT_COLOR}"
-        font-family="Arial, sans-serif"
-        font-size="43"
-        font-weight="600"
-        letter-spacing="-1.5"
-    >{name}</text>
+        <!-- GRAPH -->
+        <g class="graph-motion">
+            <g stroke="#8B7AB8" stroke-width="1" stroke-opacity=".28">
+                <path class="connection" d="M624 139 L683 91 L753 112 L821 65 L899 103"/>
+                <path class="connection" d="M624 139 L677 201 L742 176 L753 112"/>
+                <path class="connection" d="M683 91 L714 43 L821 65"/>
+                <path class="connection" d="M753 112 L812 151 L899 103"/>
+                <path class="connection" d="M742 176 L812 151 L874 208 L899 103"/>
+                <path class="connection" d="M677 201 L719 267 L790 242 L874 208"/>
+                <path class="connection" d="M742 176 L790 242"/>
+                <path class="connection" d="M812 151 L851 296 L790 242"/>
+                <path class="connection" d="M874 208 L951 175 L1007 222"/>
+                <path class="connection" d="M899 103 L951 175"/>
+                <path class="connection" d="M951 175 L1031 129 L1052 190"/>
+                <path class="connection" d="M1007 222 L1052 190 L1067 270"/>
+                <path class="connection" d="M874 208 L919 278 L1007 222"/>
+                <path class="connection" d="M790 242 L851 296 L919 278"/>
+                <path class="connection" d="M719 267 L770 333 L851 296"/>
+                <path class="connection" d="M919 278 L974 337 L1067 270"/>
+                <path class="connection" d="M951 175 L1007 222"/>
+                <path class="connection" d="M821 65 L899 103 L951 175"/>
+                <path class="connection" d="M624 139 L590 229 L677 201"/>
+                <path class="connection" d="M590 229 L719 267"/>
+                <path class="connection" d="M683 91 L624 139"/>
+                <path class="connection" d="M770 333 L851 296 L919 278"/>
+                <path class="connection" d="M974 337 L919 278"/>
+                <path class="connection" d="M1031 129 L899 103"/>
+            </g>
 
-    <text
-        x="66"
-        y="112"
-        fill="#777386"
-        font-family="Arial, sans-serif"
-        font-size="12"
-        letter-spacing="2"
-    >@{login} / GITHUB REPOSITORY MAP</text>
+            <g stroke="#A78BFA" stroke-width="1.3" stroke-opacity=".42">
+                <path class="connection" d="M683 91 L742 176"/>
+                <path class="connection" d="M753 112 L899 103"/>
+                <path class="connection" d="M812 151 L951 175"/>
+                <path class="connection" d="M790 242 L919 278"/>
+                <path class="connection" d="M874 208 L1007 222"/>
+            </g>
 
-    <text
-        x="1136"
-        y="77"
-        fill="{ACCENT}"
-        font-family="Arial, sans-serif"
-        font-size="13"
-        text-anchor="end"
-    >{repository_count} REPOSITORIES</text>
+            <g class="graph-nodes" fill="#A99AD2">
+                <circle class="node" cx="624" cy="139" r="3"/>
+                <circle class="node" cx="683" cy="91" r="4"/>
+                <circle class="node" cx="753" cy="112" r="5"/>
+                <circle class="node" cx="821" cy="65" r="3"/>
+                <circle class="node" cx="899" cy="103" r="5"/>
+                <circle class="node" cx="677" cy="201" r="3"/>
+                <circle class="node" cx="742" cy="176" r="7"/>
+                <circle class="node" cx="812" cy="151" r="4"/>
+                <circle class="node" cx="874" cy="208" r="6"/>
+                <circle class="node" cx="719" cy="267" r="3"/>
+                <circle class="node" cx="790" cy="242" r="5"/>
+                <circle class="node" cx="851" cy="296" r="3"/>
+                <circle class="node" cx="919" cy="278" r="5"/>
+                <circle class="node" cx="951" cy="175" r="4"/>
+                <circle class="node" cx="1007" cy="222" r="6"/>
+                <circle class="node" cx="1031" cy="129" r="3"/>
+                <circle class="node" cx="1052" cy="190" r="4"/>
+                <circle class="node" cx="1067" cy="270" r="3"/>
+                <circle class="node" cx="974" cy="337" r="3"/>
+                <circle class="node" cx="770" cy="333" r="3"/>
+                <circle class="node" cx="590" cy="229" r="2.5"/>
+                <circle class="node" cx="714" cy="43" r="2.5"/>
+            </g>
 
-    <!-- GRAPH PANEL -->
-    <rect
-        x="40"
-        y="140"
-        width="1120"
-        height="{GRAPH_HEIGHT}"
-        rx="15"
-        fill="url(#panel)"
-        stroke="#282431"
-        stroke-width="1"
-    />
+            <g class="highlight" filter="url(#soft-glow)" fill="#A78BFA">
+                <circle cx="742" cy="176" r="15"/>
+                <circle cx="899" cy="103" r="13"/>
+                <circle cx="1007" cy="222" r="14"/>
+            </g>
 
-    <text
-        x="65"
-        y="168"
-        fill="#777386"
-        font-family="Arial, sans-serif"
-        font-size="10"
-        letter-spacing="1.5"
-    >REPOSITORY CONNECTIONS</text>
+            <g class="graph-nodes" fill="#C4B5FD" filter="url(#glow)">
+                <circle class="node" cx="742" cy="176" r="5"/>
+                <circle class="node" cx="899" cy="103" r="4"/>
+                <circle class="node" cx="1007" cy="222" r="4"/>
+            </g>
 
-    <text
-        x="1135"
-        y="168"
-        fill="#777386"
-        font-family="Arial, sans-serif"
-        font-size="10"
-        text-anchor="end"
-    >{graph_count} NODES · {connection_count} EDGES</text>
+            <g class="graph-nodes" fill="#8D80B1" opacity=".55">
+                <circle class="node" cx="648" cy="54" r="1.5"/>
+                <circle class="node" cx="705" cy="143" r="1.5"/>
+                <circle class="node" cx="781" cy="81" r="1.5"/>
+                <circle class="node" cx="839" cy="225" r="1.5"/>
+                <circle class="node" cx="925" cy="63" r="1.5"/>
+                <circle class="node" cx="982" cy="92" r="1.5"/>
+                <circle class="node" cx="1038" cy="303" r="1.5"/>
+                <circle class="node" cx="828" cy="351" r="1.5"/>
+                <circle class="node" cx="664" cy="302" r="1.5"/>
+                <circle class="node" cx="1080" cy="115" r="1.5"/>
+            </g>
+        </g>
 
-    <!-- GRAPH -->
-    {graph_svg}
+        <!-- NAME -->
+        <text class="name" x="64" y="150"
+              fill="#C4C1CC"
+              font-family="Montserrat, sans-serif"
+              font-size="52"
+              font-weight="600"
+              letter-spacing="-1.8">{name}</text>
 
-    <!-- LANGUAGES -->
-    <text
-        x="64"
-        y="538"
-        fill="#777386"
-        font-family="Arial, sans-serif"
-        font-size="11"
-        letter-spacing="1.5"
-    >LANGUAGES &amp; TECHNOLOGIES</text>
-
-    {language_svg}
-
-    <!-- FOOTER -->
-    <text
-        x="1136"
-        y="{height - 15}"
-        fill="#55515F"
-        font-family="Arial, sans-serif"
-        font-size="9"
-        text-anchor="end"
-    >GENERATED AUTOMATICALLY · GITHUB API</text>
-
+        <!-- LANGUAGE ICONS -->
+        <g>
+            {icons_svg}
+        </g>
+    </g>
 </svg>"""
 
 
@@ -851,11 +539,11 @@ def generate_svg(profile, repositories, languages, icons):
 def main():
     session = github_session()
 
-    print(f"Fetching GitHub profile: {GITHUB_USERNAME}")
+    print(f"Fetching GitHub profile: {GITHUB_USERNAME}...")
 
-    profile = get_profile(session)
+    name = get_profile(session)
 
-    print(f"Profile name: {profile['name']}")
+    print(f"Profile name: {name}")
 
     print("Fetching repositories...")
 
@@ -870,7 +558,7 @@ def main():
 
     print("Collecting language statistics...")
 
-    repository_data, languages = collect_repository_data(
+    languages = collect_languages(
         session,
         repositories,
     )
@@ -883,7 +571,14 @@ def main():
     print("\nLanguage statistics:")
 
     for language, size in languages.items():
-        print(f"  {language}: {format_size(size)}")
+        percentage = (
+            size / sum(languages.values()) * 100
+        )
+
+        print(
+            f"  {language}: {format_size(size)} "
+            f"({percentage:.1f}%)"
+        )
 
     print("\nDownloading language icons...")
 
@@ -892,12 +587,11 @@ def main():
         list(languages.items()),
     )
 
-    print("\nGenerating repository graph...")
+    print("\nGenerating SVG...")
 
     svg = generate_svg(
-        profile,
-        repository_data,
-        list(languages.items()),
+        languages,
+        name,
         icons,
     )
 
@@ -910,11 +604,12 @@ def main():
         file.write(svg)
 
     print(
-        f"\nGenerated {OUTPUT_FILE} "
+        f"Generated {OUTPUT_FILE} "
         f"({len(svg)} characters)."
     )
 
 
+# ENTRY POINT
 if __name__ == "__main__":
     try:
         main()
