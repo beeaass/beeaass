@@ -180,6 +180,7 @@ def format_size(size):
 
 
 # DOWNLOAD LANGUAGE ICONS
+
 def download_language_icons(session, languages):
     icons = {}
 
@@ -212,6 +213,15 @@ def download_language_icons(session, languages):
 
             print(f"  Icon downloaded: {language}")
 
+        except requests.HTTPError as error:
+            if error.response is not None and error.response.status_code == 404:
+                print(f"  Icon unavailable: {language}")
+            else:
+                print(
+                    f"  Icon failed: {language} — {error}",
+                    file=sys.stderr,
+                )
+
         except requests.RequestException as error:
             print(
                 f"  Icon failed: {language} — {error}",
@@ -231,7 +241,7 @@ def render_language_icons(languages, icons):
     elements = []
     displayed = 0
 
-    for language, size in languages:
+    for language, size in languages.items():
         if language not in icons:
             continue
 
@@ -462,7 +472,7 @@ def main():
 
         print("\nGenerating SVG...")
         svg = generate_svg(
-            list(languages.items()),
+            languages
             name,
             icons,
         )
