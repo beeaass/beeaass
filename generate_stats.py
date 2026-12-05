@@ -534,6 +534,15 @@ def generate_svg(languages, name, icons):
     </g>
 </svg>"""
 
+# FORMAT SIZE
+def format_size(size):
+    value = float(size)
+
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if value < 1024 or unit == "TB":
+            return f"{value:.1f} {unit}"
+
+        value /= 1024
 
 # MAIN
 def main():
