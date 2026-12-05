@@ -1,8 +1,6 @@
-
 import os
 import sys
 import base64
-
 from html import escape
 
 import requests
@@ -12,7 +10,6 @@ import requests
 GITHUB_API = "https://api.github.com"
 GITHUB_USERNAME = "beeaass"
 TOKEN = os.getenv("GH_TOKEN")
-
 OUTPUT_FILE = "stats.svg"
 REQUEST_TIMEOUT = 30
 
@@ -45,7 +42,7 @@ ICON_MAP = {
 }
 
 
-# ICON COLORS
+# LANGUAGE COLORS
 ICON_COLORS = {
     "Java": "ED8B00",
     "Go": "00ADD8",
@@ -73,20 +70,17 @@ ICON_COLORS = {
 }
 
 
-# HTTP
+# GITHUB SESSION
 def github_session():
     if not TOKEN:
-        raise RuntimeError(
-            "GH_TOKEN is missing. Add it to repository Actions secrets."
-        )
+        raise RuntimeError("GH_TOKEN environment variable is not set")
 
     session = requests.Session()
-
     session.headers.update({
         "Authorization": f"Bearer {TOKEN}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "beeaass-github-stats",
+        "User-Agent": "GitHub-Stats-Generator",
     })
 
     return session
@@ -98,19 +92,14 @@ def get_profile(session):
         f"{GITHUB_API}/users/{GITHUB_USERNAME}",
         timeout=REQUEST_TIMEOUT,
     )
-
     response.raise_for_status()
 
     profile = response.json()
-
-    return escape(
-        profile.get("name") or profile["login"]
-    )
+    return escape(profile.get("name") or profile["login"])
 
 
 # REPOSITORIES
 def get_repositories(session):
-    """Fetch all repositories accessible to the authenticated account."""
     repositories = []
     page = 1
 
@@ -126,7 +115,6 @@ def get_repositories(session):
             },
             timeout=REQUEST_TIMEOUT,
         )
-
         response.raise_for_status()
 
         batch = response.json()
@@ -135,60 +123,64 @@ def get_repositories(session):
             break
 
         repositories.extend(batch)
-
-        if len(batch) < 100:
-            break
-
         page += 1
 
-    # Deduplicate repositories by their immutable GitHub ID.
-    unique = {
+    unique_repositories = {
         repository["id"]: repository
         for repository in repositories
     }
 
-    return list(unique.values())
+    return list(unique_repositories.values())
 
 
 # LANGUAGE STATISTICS
 def collect_languages(session, repositories):
-    """Aggregate language byte counts across accessible repositories."""
-    totals = {}
+    languages = {}
 
-    for index, repository in enumerate(repositories, start=1):
-        languages_url = repository.get("languages_url")
+    for repository in repositories:
+        name = repository["full_name"]
 
-        if not languages_url:
-            continue
+        try:
+            response = session.get(
+                repository["languages_url"],
+                timeout=REQUEST_TIMEOUT,
+            )
+            response.raise_for_status()
 
-        response = session.get(
-            languages_url,
-            timeout=REQUEST_TIMEOUT,
-        )
+            repository_languages = response.json()
 
-        response.raise_for_status()
+            for language, size in repository_languages.items():
+                languages[language] = (
+                    languages.get(language, 0) + size
+                )
 
-        for language, size in response.json().items():
-            totals[language] = totals.get(language, 0) + size
+            print(f"  Collected: {name}")
 
-        print(
-            f"[{index}/{len(repositories)}] "
-            f"{repository.get('full_name', repository.get('name', 'repository'))}"
-        )
+        except requests.RequestException as error:
+            print(f"  Failed: {name} — {error}", file=sys.stderr)
 
     return dict(
         sorted(
-            totals.items(),
+            languages.items(),
             key=lambda item: item[1],
             reverse=True,
         )
     )
 
 
-# LANGUAGE ICONS
-def download_language_icons(session, languages):
-    """Download colored Simple Icons and encode them as Base64."""
+# FORMAT SIZE
+def format_size(size):
+    value = float(size)
 
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if value < 1024 or unit == "TB":
+            return f"{value:.1f} {unit}"
+
+        value /= 1024
+
+
+# DOWNLOAD LANGUAGE ICONS
+def download_language_icons(session, languages):
     icons = {}
 
     for language, _ in languages:
@@ -205,14 +197,9 @@ def download_language_icons(session, languages):
                 url,
                 timeout=REQUEST_TIMEOUT,
             )
-
             response.raise_for_status()
 
             if b"<svg" not in response.content[:1000]:
-                print(
-                    f"Invalid SVG icon: {language}",
-                    file=sys.stderr,
-                )
                 continue
 
             encoded = base64.b64encode(
@@ -223,11 +210,11 @@ def download_language_icons(session, languages):
                 f"data:image/svg+xml;base64,{encoded}"
             )
 
-            print(f"Downloaded icon: {language}")
+            print(f"  Icon downloaded: {language}")
 
         except requests.RequestException as error:
             print(
-                f"Icon download failed ({language}): {error}",
+                f"  Icon failed: {language} — {error}",
                 file=sys.stderr,
             )
 
@@ -236,59 +223,49 @@ def download_language_icons(session, languages):
 
 # LANGUAGE ICONS SVG
 def render_language_icons(languages, icons):
-    total = sum(size for _, size in languages)
+    total = sum(languages.values())
+
+    if not total:
+        return ""
 
     elements = []
     displayed = 0
 
     for language, size in languages:
+        if language not in icons:
+            continue
+
         if displayed >= 6:
             break
 
-        icon = icons.get(language)
-
-        if not icon:
-            continue
-
         x = 68 + displayed * 64
+        percentage = size / total * 100
 
-        percentage = (
-            size / total * 100
-            if total
-            else 0
-        )
-
-        elements.append(
-            f"""
+        elements.append(f"""
             <g class="language">
                 <image
                     x="{x}"
                     y="210"
                     width="32"
                     height="32"
-                    xlink:href="{icon}"
+                    href="{icons[language]}"
                 />
 
                 <text
                     x="{x + 16}"
                     y="257"
-                    fill="#C4C1CC"
-                    font-family="Montserrat, sans-serif"
-                    font-size="9"
                     text-anchor="middle"
+                    class="language-name"
                 >{escape(language)}</text>
 
                 <text
                     x="{x + 16}"
                     y="273"
-                    fill="#A78BFA"
-                    font-family="Montserrat, sans-serif"
-                    font-size="9"
                     text-anchor="middle"
+                    class="language-percent"
                 >{percentage:.1f}%</text>
             </g>
-            """
-        )
+        """)
 
         displayed += 1
 
@@ -297,338 +274,203 @@ def render_language_icons(languages, icons):
 
 # SVG GENERATOR
 def generate_svg(languages, name, icons):
-    width, height = 1100, 420
+    icons_svg = render_language_icons(languages, icons)
 
-    if not languages:
-        raise RuntimeError(
-            "No language statistics found in accessible repositories."
-        )
-
-    icons_svg = render_language_icons(
-        languages,
-        icons,
-    )
-
-    return f"""<svg
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg
+    width="1100"
+    height="420"
+    viewBox="0 0 1100 420"
+    fill="none"
     xmlns="http://www.w3.org/2000/svg"
     xmlns:xlink="http://www.w3.org/1999/xlink"
-    width="{width}"
-    height="{height}"
-    viewBox="0 0 {width} {height}"
-    fill="none">
-
+>
     <defs>
-        <style>
-            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&amp;display=swap');
+        <linearGradient id="background" x1="0" y1="0" x2="1100" y2="420">
+            <stop offset="0%" stop-color="#0D0D12"/>
+            <stop offset="100%" stop-color="#11111B"/>
+        </linearGradient>
 
-            .name {{
-                opacity: 0;
-                animation: appear 1.2s ease .3s forwards;
-            }}
-
-            .language {{
-                opacity: 0;
-                animation: appear .7s ease forwards;
-            }}
-
-            .language:nth-child(2) {{ animation-delay: .45s; }}
-            .language:nth-child(3) {{ animation-delay: .55s; }}
-            .language:nth-child(4) {{ animation-delay: .65s; }}
-            .language:nth-child(5) {{ animation-delay: .75s; }}
-            .language:nth-child(6) {{ animation-delay: .85s; }}
-
-            .graph-motion {{
-                transform-box: view-box;
-                transform-origin: center;
-                animation: graph-drift 24s ease-in-out infinite alternate;
-            }}
-
-            .graph-nodes {{
-                transform-box: view-box;
-                transform-origin: center;
-                animation: graph-float 11s ease-in-out infinite alternate;
-            }}
-
-            .node {{
-                transform-box: fill-box;
-                transform-origin: center;
-                animation: pulse 5s ease-in-out infinite;
-            }}
-
-            .node:nth-child(3n) {{ animation-delay: -1.7s; }}
-            .node:nth-child(3n + 1) {{ animation-delay: -3.2s; }}
-
-            .highlight {{
-                animation: breathe 4.5s ease-in-out infinite;
-            }}
-
-            .connection {{
-                stroke-dasharray: 500;
-                stroke-dashoffset: 0;
-                animation: connection-flow 12s linear infinite;
-            }}
-
-            .connection:nth-child(3n) {{ animation-delay: -4s; }}
-            .connection:nth-child(3n + 1) {{ animation-delay: -8s; }}
-
-            @keyframes appear {{
-                from {{ opacity: 0; transform: translateY(9px); }}
-                to {{ opacity: 1; transform: translateY(0); }}
-            }}
-
-            @keyframes graph-drift {{
-                0% {{ transform: translate(0, 0) scale(1); }}
-                50% {{ transform: translate(-5px, 4px) scale(1.012); }}
-                100% {{ transform: translate(4px, -5px) scale(1); }}
-            }}
-
-            @keyframes graph-float {{
-                0% {{ transform: translate(0, 0); }}
-                50% {{ transform: translate(2px, -4px); }}
-                100% {{ transform: translate(-3px, 2px); }}
-            }}
-
-            @keyframes pulse {{
-                0%, 100% {{ opacity: .7; transform: scale(.9); }}
-                50% {{ opacity: 1; transform: scale(1.15); }}
-            }}
-
-            @keyframes breathe {{
-                0%, 100% {{ opacity: .2; }}
-                50% {{ opacity: .65; }}
-            }}
-
-            @keyframes connection-flow {{
-                0% {{ stroke-dashoffset: 500; }}
-                100% {{ stroke-dashoffset: 0; }}
-            }}
-
-            @media (prefers-reduced-motion: reduce) {{
-                *, *::before, *::after {{
-                    animation-duration: 0.01ms !important;
-                    animation-iteration-count: 1 !important;
-                }}
-            }}
-        </style>
-
-        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="5" result="blur"/>
+        <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
             <feMerge>
                 <feMergeNode in="blur"/>
                 <feMergeNode in="SourceGraphic"/>
             </feMerge>
         </filter>
 
-        <filter id="soft-glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="11"/>
-        </filter>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap');
 
-        <clipPath id="canvas">
-            <rect width="1100" height="420" rx="18"/>
-        </clipPath>
+            text {{
+                font-family: 'Montserrat', sans-serif;
+            }}
+
+            .title {{
+                fill: #FFFFFF;
+                font-size: 25px;
+                font-weight: 700;
+            }}
+
+            .subtitle {{
+                fill: #A1A1AA;
+                font-size: 13px;
+                font-weight: 400;
+            }}
+
+            .language-name {{
+                fill: #D4D4D8;
+                font-size: 10px;
+                font-weight: 500;
+            }}
+
+            .language-percent {{
+                fill: #A78BFA;
+                font-size: 10px;
+                font-weight: 600;
+            }}
+
+            .graph-line {{
+                stroke: #8B5CF6;
+                stroke-width: 1;
+                opacity: 0.22;
+            }}
+
+            .graph-node {{
+                fill: #A78BFA;
+                filter: url(#glow);
+            }}
+
+            .language {{
+                opacity: 0;
+                animation: fadeIn 0.6s ease forwards;
+            }}
+
+            .language:nth-child(1) {{ animation-delay: 0.2s; }}
+            .language:nth-child(2) {{ animation-delay: 0.3s; }}
+            .language:nth-child(3) {{ animation-delay: 0.4s; }}
+            .language:nth-child(4) {{ animation-delay: 0.5s; }}
+            .language:nth-child(5) {{ animation-delay: 0.6s; }}
+            .language:nth-child(6) {{ animation-delay: 0.7s; }}
+
+            @keyframes fadeIn {{
+                to {{ opacity: 1; }}
+            }}
+
+            @keyframes pulse {{
+                0%, 100% {{ opacity: 0.35; }}
+                50% {{ opacity: 0.9; }}
+            }}
+
+            .pulse {{
+                animation: pulse 3s ease-in-out infinite;
+            }}
+        </style>
     </defs>
 
-    <g clip-path="url(#canvas)">
-        <rect width="1100" height="420" fill="#0D0D12"/>
+    <rect
+        width="1100"
+        height="420"
+        rx="16"
+        fill="url(#background)"
+    />
 
-        <!-- GRAPH -->
-        <g class="graph-motion">
-            <g stroke="#8B7AB8" stroke-width="1" stroke-opacity=".28">
-                <path class="connection" d="M624 139 L683 91 L753 112 L821 65 L899 103"/>
-                <path class="connection" d="M624 139 L677 201 L742 176 L753 112"/>
-                <path class="connection" d="M683 91 L714 43 L821 65"/>
-                <path class="connection" d="M753 112 L812 151 L899 103"/>
-                <path class="connection" d="M742 176 L812 151 L874 208 L899 103"/>
-                <path class="connection" d="M677 201 L719 267 L790 242 L874 208"/>
-                <path class="connection" d="M742 176 L790 242"/>
-                <path class="connection" d="M812 151 L851 296 L790 242"/>
-                <path class="connection" d="M874 208 L951 175 L1007 222"/>
-                <path class="connection" d="M899 103 L951 175"/>
-                <path class="connection" d="M951 175 L1031 129 L1052 190"/>
-                <path class="connection" d="M1007 222 L1052 190 L1067 270"/>
-                <path class="connection" d="M874 208 L919 278 L1007 222"/>
-                <path class="connection" d="M790 242 L851 296 L919 278"/>
-                <path class="connection" d="M719 267 L770 333 L851 296"/>
-                <path class="connection" d="M919 278 L974 337 L1067 270"/>
-                <path class="connection" d="M951 175 L1007 222"/>
-                <path class="connection" d="M821 65 L899 103 L951 175"/>
-                <path class="connection" d="M624 139 L590 229 L677 201"/>
-                <path class="connection" d="M590 229 L719 267"/>
-                <path class="connection" d="M683 91 L624 139"/>
-                <path class="connection" d="M770 333 L851 296 L919 278"/>
-                <path class="connection" d="M974 337 L919 278"/>
-                <path class="connection" d="M1031 129 L899 103"/>
-            </g>
+    <!-- GRAPH -->
+    <g>
+        <path class="graph-line" d="M40 40 L180 110 L320 55 L460 130 L600 65 L740 125 L880 50 L1060 115"/>
+        <path class="graph-line" d="M40 180 L180 110 L320 220 L460 130 L600 240 L740 125 L880 220 L1060 115"/>
+        <path class="graph-line" d="M40 180 L180 300 L320 220 L460 340 L600 240 L740 330 L880 220 L1060 310"/>
+        <path class="graph-line" d="M180 110 L180 300"/>
+        <path class="graph-line" d="M320 55 L320 220"/>
+        <path class="graph-line" d="M460 130 L460 340"/>
+        <path class="graph-line" d="M600 65 L600 240"/>
+        <path class="graph-line" d="M740 125 L740 330"/>
+        <path class="graph-line" d="M880 50 L880 220"/>
+        <path class="graph-line" d="M1060 115 L1060 310"/>
 
-            <g stroke="#A78BFA" stroke-width="1.3" stroke-opacity=".42">
-                <path class="connection" d="M683 91 L742 176"/>
-                <path class="connection" d="M753 112 L899 103"/>
-                <path class="connection" d="M812 151 L951 175"/>
-                <path class="connection" d="M790 242 L919 278"/>
-                <path class="connection" d="M874 208 L1007 222"/>
-            </g>
+        <circle class="graph-node pulse" cx="40" cy="40" r="3"/>
+        <circle class="graph-node" cx="180" cy="110" r="4"/>
+        <circle class="graph-node pulse" cx="320" cy="55" r="3"/>
+        <circle class="graph-node" cx="460" cy="130" r="4"/>
+        <circle class="graph-node pulse" cx="600" cy="65" r="3"/>
+        <circle class="graph-node" cx="740" cy="125" r="4"/>
+        <circle class="graph-node pulse" cx="880" cy="50" r="3"/>
+        <circle class="graph-node" cx="1060" cy="115" r="4"/>
 
-            <g class="graph-nodes" fill="#A99AD2">
-                <circle class="node" cx="624" cy="139" r="3"/>
-                <circle class="node" cx="683" cy="91" r="4"/>
-                <circle class="node" cx="753" cy="112" r="5"/>
-                <circle class="node" cx="821" cy="65" r="3"/>
-                <circle class="node" cx="899" cy="103" r="5"/>
-                <circle class="node" cx="677" cy="201" r="3"/>
-                <circle class="node" cx="742" cy="176" r="7"/>
-                <circle class="node" cx="812" cy="151" r="4"/>
-                <circle class="node" cx="874" cy="208" r="6"/>
-                <circle class="node" cx="719" cy="267" r="3"/>
-                <circle class="node" cx="790" cy="242" r="5"/>
-                <circle class="node" cx="851" cy="296" r="3"/>
-                <circle class="node" cx="919" cy="278" r="5"/>
-                <circle class="node" cx="951" cy="175" r="4"/>
-                <circle class="node" cx="1007" cy="222" r="6"/>
-                <circle class="node" cx="1031" cy="129" r="3"/>
-                <circle class="node" cx="1052" cy="190" r="4"/>
-                <circle class="node" cx="1067" cy="270" r="3"/>
-                <circle class="node" cx="974" cy="337" r="3"/>
-                <circle class="node" cx="770" cy="333" r="3"/>
-                <circle class="node" cx="590" cy="229" r="2.5"/>
-                <circle class="node" cx="714" cy="43" r="2.5"/>
-            </g>
+        <circle class="graph-node pulse" cx="40" cy="180" r="3"/>
+        <circle class="graph-node" cx="320" cy="220" r="4"/>
+        <circle class="graph-node pulse" cx="600" cy="240" r="3"/>
+        <circle class="graph-node" cx="880" cy="220" r="4"/>
+        <circle class="graph-node pulse" cx="1060" cy="310" r="3"/>
 
-            <g class="highlight" filter="url(#soft-glow)" fill="#A78BFA">
-                <circle cx="742" cy="176" r="15"/>
-                <circle cx="899" cy="103" r="13"/>
-                <circle cx="1007" cy="222" r="14"/>
-            </g>
-
-            <g class="graph-nodes" fill="#C4B5FD" filter="url(#glow)">
-                <circle class="node" cx="742" cy="176" r="5"/>
-                <circle class="node" cx="899" cy="103" r="4"/>
-                <circle class="node" cx="1007" cy="222" r="4"/>
-            </g>
-
-            <g class="graph-nodes" fill="#8D80B1" opacity=".55">
-                <circle class="node" cx="648" cy="54" r="1.5"/>
-                <circle class="node" cx="705" cy="143" r="1.5"/>
-                <circle class="node" cx="781" cy="81" r="1.5"/>
-                <circle class="node" cx="839" cy="225" r="1.5"/>
-                <circle class="node" cx="925" cy="63" r="1.5"/>
-                <circle class="node" cx="982" cy="92" r="1.5"/>
-                <circle class="node" cx="1038" cy="303" r="1.5"/>
-                <circle class="node" cx="828" cy="351" r="1.5"/>
-                <circle class="node" cx="664" cy="302" r="1.5"/>
-                <circle class="node" cx="1080" cy="115" r="1.5"/>
-            </g>
-        </g>
-
-        <!-- NAME -->
-        <text class="name" x="64" y="150"
-              fill="#C4C1CC"
-              font-family="Montserrat, sans-serif"
-              font-size="52"
-              font-weight="600"
-              letter-spacing="-1.8">{name}</text>
-
-        <!-- LANGUAGE ICONS -->
-        <g>
-            {icons_svg}
-        </g>
+        <circle class="graph-node" cx="180" cy="300" r="4"/>
+        <circle class="graph-node pulse" cx="460" cy="340" r="3"/>
+        <circle class="graph-node" cx="740" cy="330" r="4"/>
     </g>
-</svg>"""
 
-# FORMAT SIZE
-def format_size(size):
-    value = float(size)
+    <!-- HEADER -->
+    <g>
+        <text x="68" y="75" class="title">{name}</text>
+        <text x="68" y="101" class="subtitle">
+            GitHub Language Statistics
+        </text>
+    </g>
 
-    for unit in ("B", "KB", "MB", "GB", "TB"):
-        if value < 1024 or unit == "TB":
-            return f"{value:.1f} {unit}"
+    <!-- LANGUAGES -->
+    <g>
+        {icons_svg}
+    </g>
+</svg>
+'''
 
-        value /= 1024
 
 # MAIN
 def main():
-    session = github_session()
-
-    print(f"Fetching GitHub profile: {GITHUB_USERNAME}...")
-
-    name = get_profile(session)
-
-    print(f"Profile name: {name}")
-
-    print("Fetching repositories...")
-
-    repositories = get_repositories(session)
-
-    if not repositories:
-        raise RuntimeError(
-            "GitHub API returned no accessible repositories."
-        )
-
-    print(f"Found {len(repositories)} repositories.")
-
-    print("Collecting language statistics...")
-
-    languages = collect_languages(
-        session,
-        repositories,
-    )
-
-    if not languages:
-        raise RuntimeError(
-            "No language data returned by GitHub API."
-        )
-
-    print("\nLanguage statistics:")
-
-    for language, size in languages.items():
-        percentage = (
-            size / sum(languages.values()) * 100
-        )
-
-        print(
-            f"  {language}: {format_size(size)} "
-            f"({percentage:.1f}%)"
-        )
-
-    print("\nDownloading language icons...")
-
-    icons = download_language_icons(
-        session,
-        list(languages.items()),
-    )
-
-    print("\nGenerating SVG...")
-
-    svg = generate_svg(
-        languages,
-        name,
-        icons,
-    )
-
-    with open(
-        OUTPUT_FILE,
-        "w",
-        encoding="utf-8",
-        newline="\n",
-    ) as file:
-        file.write(svg)
-
-    print(
-        f"Generated {OUTPUT_FILE} "
-        f"({len(svg)} characters)."
-    )
-
-
-# ENTRY POINT
-if __name__ == "__main__":
     try:
-        main()
+        session = github_session()
 
-    except requests.RequestException as error:
-        print(
-            f"GitHub API request failed: {error}",
-            file=sys.stderr,
+        print("Fetching GitHub profile...")
+        name = get_profile(session)
+        print(f"Profile name: {name}")
+
+        print("Fetching repositories...")
+        repositories = get_repositories(session)
+        print(f"Found {len(repositories)} repositories")
+
+        print("Collecting language statistics...")
+        languages = collect_languages(session, repositories)
+
+        if not languages:
+            raise RuntimeError("No language statistics found")
+
+        total = sum(languages.values())
+
+        print("\nLanguage statistics:")
+
+        for language, size in languages.items():
+            percentage = size / total * 100
+            print(
+                f"  {language}: {format_size(size)} "
+                f"({percentage:.1f}%)"
+            )
+
+        print("\nDownloading language icons...")
+        icons = download_language_icons(
+            session,
+            list(languages.items()),
         )
-        sys.exit(1)
+
+        print("\nGenerating SVG...")
+        svg = generate_svg(
+            list(languages.items()),
+            name,
+            icons,
+        )
+
+        with open(OUTPUT_FILE, "w", encoding="utf-8") as file:
+            file.write(svg)
+
+        print(f"Successfully generated {OUTPUT_FILE}")
 
     except Exception as error:
         print(
@@ -636,3 +478,7 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
