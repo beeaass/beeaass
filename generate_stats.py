@@ -472,7 +472,7 @@ def main():
 
         print("\nGenerating SVG...")
         svg = generate_svg(
-            languages
+            languages,
             name,
             icons,
         )
