@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" fill="none" role="img" aria-label="Alexander Gritsuk - GitHub language statistics">
+    <title>Alexander Gritsuk - GitHub language statistics</title>
+    <defs>
+        <style>
+            .name { opacity: 0; animation: appear 1.1s cubic-bezier(.22, 1, .36, 1) .25s forwards; }
+            .subtitle { opacity: 0; animation: appear 1s cubic-bezier(.22, 1, .36, 1) .45s forwards; }
+            .language { opacity: 0; animation: appear .85s cubic-bezier(.22, 1, .36, 1) forwards; }
+            .center { opacity: 0; animation: fade-in 1.2s ease .95s forwards; }
+            .pct { opacity: 0; animation: pct-roll .95s cubic-bezier(.22, 1, .36, 1) forwards; }
+
+            .accent {
+                transform-box: fill-box;
+                transform-origin: left center;
+                transform: scaleX(0);
+                animation: grow 1.1s cubic-bezier(.22, 1, .36, 1) .7s forwards;
+            }
+
+            .dot { animation: dot-pulse 4s ease-in-out infinite; }
+
+            .segment {
+                animation: draw 2.2s cubic-bezier(.22, 1, .36, 1) both;
+            }
+
+            .particle { animation: rise linear infinite; opacity: 0; }
+
+            @keyframes appear {
+                from { opacity: 0; transform: translateY(8px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes fade-in {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes pct-roll {
+                0% { opacity: 0; transform: translateX(-10px); }
+                65% { opacity: .85; }
+                100% { opacity: 1; transform: translateX(0); }
+            }
+            @keyframes grow {
+                to { transform: scaleX(1); }
+            }
+            @keyframes draw {
+                from { stroke-dasharray: 0 703.72; }
+            }
+            @keyframes dot-pulse {
+                0%, 100% { opacity: .78; }
+                50% { opacity: 1; }
+            }
+            @keyframes rise {
+                0% { transform: translateY(0); opacity: 0; }
+                15% { opacity: .55; }
+                85% { opacity: .28; }
+                100% { transform: translateY(-110px); opacity: 0; }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after {
+                    animation-duration: 0.01ms !important;
+                    animation-iteration-count: 1 !important;
+                }
+            }
+        </style>
+
+        <linearGradient id="bg-grad" x1="0" y1="0" x2="1100" y2="420" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#12121A"/>
+            <stop offset="55%" stop-color="#0E0E14"/>
+            <stop offset="100%" stop-color="#0A0A0F"/>
+        </linearGradient>
+
+        <radialGradient id="ring-aura" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#8B5CF6" stop-opacity=".14"/>
+            <stop offset="65%" stop-color="#6D28D9" stop-opacity=".04"/>
+            <stop offset="100%" stop-color="#0E0E14" stop-opacity="0"/>
+        </radialGradient>
+
+        <clipPath id="canvas">
+            <rect width="1100" height="420" rx="18"/>
+        </clipPath>
+    </defs>
+
+    <g clip-path="url(#canvas)">
+        <rect width="1100" height="420" fill="url(#bg-grad)"/>
+
+        <!-- SOFT RING AURA -->
+        <circle cx="845" cy="210" r="190" fill="url(#ring-aura)"/>
+
+        <!-- PARTICLES -->
+        <g>
+
+        </g>
+
+        <!-- RING -->
+        <g>
+            <g transform="rotate(-90 845 210)">
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#ED8B00" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:515.14 703.72;stroke-dashoffset:-0.00;animation-delay:0.25s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#3178C6" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:45.55 703.72;stroke-dashoffset:-515.14;animation-delay:0.31s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#00ADD8" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:43.23 703.72;stroke-dashoffset:-560.69;animation-delay:0.37s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#F7DF1E" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:35.33 703.72;stroke-dashoffset:-603.92;animation-delay:0.43s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#E34F26" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:31.46 703.72;stroke-dashoffset:-639.24;animation-delay:0.49s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#4B8BBE" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:17.33 703.72;stroke-dashoffset:-670.70;animation-delay:0.55s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#4B5563" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:15.68 703.72;stroke-dashoffset:-688.03;animation-delay:0.61s"/>
+            </g>
+
+            <g class="center" font-family="Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif"
+               text-anchor="middle">
+                <text x="845" y="218" fill="#E4E2EC" font-size="54" font-weight="700">23</text>
+                <text x="845" y="244" fill="#8D8A99" font-size="14" font-weight="500">repositories</text>
+            </g>
+        </g>
+
+        <!-- NAME -->
+        <text class="name" x="64" y="150"
+              fill="#C4C1CC"
+              font-family="Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif"
+              font-size="52"
+              font-weight="600"
+              letter-spacing="-1.8">Alexander Gritsuk</text>
+
+        <text class="subtitle" x="66" y="188"
+              fill="#8D8A99"
+              font-family="Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif"
+              font-size="15"
+              font-weight="500"></text>
+
+        <rect class="accent" x="66" y="208" width="56" height="3" rx="1.5" fill="#A78BFA"/>
+
+        <!-- LEGEND -->
+        <g font-family="Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif">
+            <g class="language" style="animation-delay:0.45s">
+                <circle class="dot" cx="74" cy="250" r="7" fill="#ED8B00"/>
+                <text x="94" y="255" fill="#E4E2EC" font-size="16" font-weight="500">Java</text>
+                <text class="pct" x="320" y="255" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.59s">73.2%</text>
+            </g>
+            <g class="language" style="animation-delay:0.52s">
+                <circle class="dot" cx="74" cy="288" r="7" fill="#3178C6"/>
+                <text x="94" y="293" fill="#E4E2EC" font-size="16" font-weight="500">TypeScript</text>
+                <text class="pct" x="320" y="293" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.66s">6.5%</text>
+            </g>
+            <g class="language" style="animation-delay:0.59s">
+                <circle class="dot" cx="74" cy="326" r="7" fill="#00ADD8"/>
+                <text x="94" y="331" fill="#E4E2EC" font-size="16" font-weight="500">Go</text>
+                <text class="pct" x="320" y="331" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.73s">6.1%</text>
+            </g>
+            <g class="language" style="animation-delay:0.66s">
+                <circle class="dot" cx="74" cy="364" r="7" fill="#F7DF1E"/>
+                <text x="94" y="369" fill="#E4E2EC" font-size="16" font-weight="500">JavaScript</text>
+                <text class="pct" x="320" y="369" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.80s">5.0%</text>
+            </g>
+            <g class="language" style="animation-delay:0.73s">
+                <circle class="dot" cx="74" cy="402" r="7" fill="#E34F26"/>
+                <text x="94" y="407" fill="#E4E2EC" font-size="16" font-weight="500">HTML</text>
+                <text class="pct" x="320" y="407" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.87s">4.5%</text>
+            </g>
+            <g class="language" style="animation-delay:0.80s">
+                <circle class="dot" cx="74" cy="440" r="7" fill="#4B8BBE"/>
+                <text x="94" y="445" fill="#E4E2EC" font-size="16" font-weight="500">Python</text>
+                <text class="pct" x="320" y="445" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.94s">2.5%</text>
+            </g>
+        </g>
+
+        <rect x="0.5" y="0.5" width="1099" height="419" rx="17.5"
+              stroke="#FFFFFF" stroke-opacity=".06"/>
+    </g>
+</svg>
