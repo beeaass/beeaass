@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>GitHub Stats Preview</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+                background: #0d1117;
+                color: #e6edf3;
+                padding: 40px 24px;
+                min-height: 100vh;
+                transition:
+                    background 0.25s ease,
+                    color 0.25s ease;
+            }
+
+            body.light {
+                background: #f6f8fa;
+                color: #24292f;
+            }
+
+            header {
+                max-width: 1140px;
+                margin: 0 auto 36px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+            }
+
+            h1 {
+                font-size: 1.25rem;
+                font-weight: 600;
+                color: #8b949e;
+            }
+
+            body.light h1 {
+                color: #57606a;
+            }
+
+            .switcher {
+                display: flex;
+                background: #21262d;
+                border-radius: 10px;
+                padding: 4px;
+                gap: 2px;
+            }
+
+            body.light .switcher {
+                background: #eaeef2;
+            }
+
+            .switcher button {
+                border: none;
+                background: transparent;
+                color: #8b949e;
+                font-size: 0.85rem;
+                font-weight: 500;
+                padding: 6px 14px;
+                border-radius: 8px;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+
+            body.light .switcher button {
+                color: #57606a;
+            }
+
+            .switcher button.active {
+                background: #30363d;
+                color: #e6edf3;
+            }
+
+            body.light .switcher button.active {
+                background: #ffffff;
+                color: #24292f;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            }
+
+            .preview-wrapper {
+                max-width: 1140px;
+                margin: 0 auto;
+            }
+
+            .card {
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+                display: none;
+            }
+
+            .card.visible {
+                display: block;
+            }
+
+            .card.dark {
+                background: #0d1117;
+                padding: 28px;
+            }
+
+            .card.light {
+                background: #ffffff;
+                padding: 28px;
+            }
+
+            .label {
+                font-size: 0.8rem;
+                font-weight: 500;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                margin-bottom: 14px;
+                opacity: 0.65;
+            }
+
+            .card.dark .label {
+                color: #8b949e;
+            }
+
+            .card.light .label {
+                color: #57606a;
+            }
+
+            img {
+                display: block;
+                width: 100%;
+                height: auto;
+                border-radius: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>GitHub Language Stats - Preview</h1>
+            <div class="switcher">
+                <button data-theme="dark">Dark</button>
+                <button data-theme="light">Light</button>
+            </div>
+        </header>
+
+        <div class="preview-wrapper">
+            <div class="card dark" id="preview-dark">
+                <div class="label">Dark background</div>
+                <img src="stats.svg" width="1100" alt="GitHub Stats (dark)" />
+            </div>
+
+            <div class="card light" id="preview-light">
+                <div class="label">Light background</div>
+                <img src="stats.svg" width="1100" alt="GitHub Stats (light)" />
+            </div>
+        </div>
+
+        <script>
+            const body = document.body;
+            const buttons = document.querySelectorAll(".switcher button");
+            const darkCard = document.getElementById("preview-dark");
+            const lightCard = document.getElementById("preview-light");
+
+            function setTheme(theme) {
+                const isLight = theme === "light";
+                body.classList.toggle("light", isLight);
+
+                darkCard.classList.toggle("visible", !isLight);
+                lightCard.classList.toggle("visible", isLight);
+
+                buttons.forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.theme === theme);
+                });
+            }
+
+            const prefersLight = window.matchMedia(
+                "(prefers-color-scheme: light)",
+            ).matches;
+            setTheme(prefersLight ? "light" : "dark");
+
+            buttons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    setTheme(btn.dataset.theme);
+                });
+            });
+
+            window
+                .matchMedia("(prefers-color-scheme: light)")
+                .addEventListener("change", (e) => {
+                    setTheme(e.matches ? "light" : "dark");
+                });
+        </script>
+    </body>
+</html>

@@ -1,0 +1,52 @@
+name: Update GitHub Statistics
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+    paths:
+      - src/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/stats.yml
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Generate statistics
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: uv run --locked beeaass
+
+      - name: Commit updated SVG
+        run: |
+          git config user.name "beeaass"
+          git config user.email "lexandr.gritzuk@yandex.ru"
+
+          git add stats.svg
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update GitHub statistics"
+            git push
+          else
+            echo "Statistics are already up to date."
+          fi
