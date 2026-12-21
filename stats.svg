@@ -92,13 +92,13 @@
         <!-- RING -->
         <g>
             <g transform="rotate(-90 845 210)">
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#ED8B00" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:467.34 703.72;stroke-dashoffset:-0.00;animation-delay:0.25s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#3178C6" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:72.86 703.72;stroke-dashoffset:-467.34;animation-delay:0.31s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#00ADD8" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:47.38 703.72;stroke-dashoffset:-540.20;animation-delay:0.37s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#F7DF1E" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:32.05 703.72;stroke-dashoffset:-587.58;animation-delay:0.43s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="hsl(2, 60%, 66%)" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:31.99 703.72;stroke-dashoffset:-619.63;animation-delay:0.49s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#E34F26" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:28.72 703.72;stroke-dashoffset:-651.61;animation-delay:0.55s"/>
-                <circle class="segment" cx="845" cy="210" r="112" stroke="#4B5563" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:23.39 703.72;stroke-dashoffset:-680.33;animation-delay:0.61s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#ED8B00" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:464.96 703.72;stroke-dashoffset:-0.00;animation-delay:0.25s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#3178C6" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:73.98 703.72;stroke-dashoffset:-464.96;animation-delay:0.31s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#00ADD8" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:47.14 703.72;stroke-dashoffset:-538.93;animation-delay:0.37s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="hsl(2, 60%, 66%)" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:33.93 703.72;stroke-dashoffset:-586.07;animation-delay:0.43s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#F7DF1E" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:31.88 703.72;stroke-dashoffset:-619.99;animation-delay:0.49s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#E34F26" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:28.57 703.72;stroke-dashoffset:-651.88;animation-delay:0.55s"/>
+                <circle class="segment" cx="845" cy="210" r="112" stroke="#4B5563" stroke-width="32" stroke-linecap="butt" style="stroke-dasharray:23.27 703.72;stroke-dashoffset:-680.45;animation-delay:0.61s"/>
             </g>
 
             <g class="center" font-family="Montserrat, 'Segoe UI', Helvetica, Arial, sans-serif"
@@ -129,12 +129,12 @@
             <g class="language" style="animation-delay:0.45s">
                 <circle class="dot" cx="74" cy="250" r="7" fill="#ED8B00"/>
                 <text x="94" y="255" fill="#E4E2EC" font-size="16" font-weight="500">Java</text>
-                <text class="pct" x="320" y="255" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.59s">66.4%</text>
+                <text class="pct" x="320" y="255" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.59s">66.1%</text>
             </g>
             <g class="language" style="animation-delay:0.52s">
                 <circle class="dot" cx="74" cy="288" r="7" fill="#3178C6"/>
                 <text x="94" y="293" fill="#E4E2EC" font-size="16" font-weight="500">TypeScript</text>
-                <text class="pct" x="320" y="293" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.66s">10.4%</text>
+                <text class="pct" x="320" y="293" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.66s">10.5%</text>
             </g>
             <g class="language" style="animation-delay:0.59s">
                 <circle class="dot" cx="74" cy="326" r="7" fill="#00ADD8"/>
@@ -142,13 +142,13 @@
                 <text class="pct" x="320" y="331" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.73s">6.7%</text>
             </g>
             <g class="language" style="animation-delay:0.66s">
-                <circle class="dot" cx="74" cy="364" r="7" fill="#F7DF1E"/>
-                <text x="94" y="369" fill="#E4E2EC" font-size="16" font-weight="500">JavaScript</text>
-                <text class="pct" x="320" y="369" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.80s">4.6%</text>
+                <circle class="dot" cx="74" cy="364" r="7" fill="hsl(2, 60%, 66%)"/>
+                <text x="94" y="369" fill="#E4E2EC" font-size="16" font-weight="500">SCSS</text>
+                <text class="pct" x="320" y="369" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.80s">4.8%</text>
             </g>
             <g class="language" style="animation-delay:0.73s">
-                <circle class="dot" cx="74" cy="402" r="7" fill="hsl(2, 60%, 66%)"/>
-                <text x="94" y="407" fill="#E4E2EC" font-size="16" font-weight="500">SCSS</text>
+                <circle class="dot" cx="74" cy="402" r="7" fill="#F7DF1E"/>
+                <text x="94" y="407" fill="#E4E2EC" font-size="16" font-weight="500">JavaScript</text>
                 <text class="pct" x="320" y="407" fill="#9CA3AF" font-size="15" font-weight="500" text-anchor="end" style="animation-delay:0.87s">4.5%</text>
             </g>
             <g class="language" style="animation-delay:0.80s">
